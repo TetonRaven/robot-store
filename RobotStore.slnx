@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/services/">
+    <Project Path="src/services/RobotStore.Api.Tests/RobotStore.Api.Tests.csproj" />
+    <Project Path="src/services/RobotStore.Api/RobotStore.Api.csproj" />
+  </Folder>
+  <Project Path="tests/RobotStore.SystemTests/RobotStore.SystemTests.csproj" />
+</Solution>
