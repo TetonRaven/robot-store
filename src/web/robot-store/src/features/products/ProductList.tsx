@@ -1,0 +1,30 @@
+import { useProducts } from './useProducts';
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+export function ProductList() {
+  const { products, loading, error, reload } = useProducts();
+
+  if (loading) return <p>Loading products...</p>;
+
+  if (error) {
+    return (
+      <div role="alert">
+        <p>Unable to load products: {error}</p>
+        <button type="button" onClick={reload}>Retry</button>
+      </div>
+    );
+  }
+
+  if (products.length === 0) return <p>No products available.</p>;
+
+  return (
+    <ul>
+      {products.map((product) => (
+        <li key={product.id}>
+          {product.name} - {currency.format(product.price)}
+        </li>
+      ))}
+    </ul>
+  );
+}

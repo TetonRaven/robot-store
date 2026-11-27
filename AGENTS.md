@@ -31,3 +31,17 @@ If a task requires a significant architectural change, a new major dependency, o
 - At completion, summarize changes, significant decisions, verification results, and unresolved issues. Clearly distinguish verified results from assumptions.
 - Update documentation when approved changes invalidate it. Record significant approved architectural decisions in `docs/architecture/adr/`; document the problem, relevant context, alternatives considered, decision, and consequences.
 - The architecture document describes the intended system structure, including components that may not yet be implemented. It is not an implementation backlog. Implement only the functionality and components explicitly requested in the current task. Do not introduce architectural changes or resolve outstanding architectural decisions without approval. Report any conflicts between the task and existing architectural guidance.
+
+## Environment Configuration
+
+- Local refers to a developer's workstation. Development refers
+  to a deployed environment. Do not conflate the two.
+- Use `.env.local` for local environment variables.
+- Use `.env.example` to document required environment variables
+  without sensitive values.
+- Supply deployed environment variables through deployment
+  infrastructure.
+- Do not commit other `.env` files.
+- Do not weaken configuration-related `.gitignore` rules
+  without explicit approval.
+- Provide sensible, non-sensitive defaults for local development wherever possible. Environment-specific configuration should override defaults rather than be required for basic local execution. Never provide default production credentials or secrets.
