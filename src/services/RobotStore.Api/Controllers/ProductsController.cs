@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using RobotStore.Api.Models;
+using RobotStore.Api.Data;
 
 namespace RobotStore.Api.Controllers;
 
@@ -8,15 +9,16 @@ namespace RobotStore.Api.Controllers;
 [Route("[controller]")]
 public class ProductsController : ControllerBase
 {
+    private readonly RobotStoreContext _context;
+    
+    public ProductsController(RobotStoreContext context)
+    {
+        _context = context;
+    }
+
     [HttpGet]
     public IEnumerable<Product> Get()
     {
-        return Enumerable.Range(1, 5).Select(index => new Product
-        {
-            Id = index,
-            Name = $"Product {index}",
-            Price = Random.Shared.Next(1, 100)
-        })
-        .ToArray();
+        return _context.Products.ToArray();
     }
 }

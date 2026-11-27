@@ -21,9 +21,7 @@ RobotStore uses a monorepo. The frontend and backend are separate deployment uni
 
 ## Local Development
 
-The application has not yet been scaffolded. Exact prerequisites, configuration keys, build and run commands, and database migration instructions will be documented here as they are established.
-
-The intended development environment uses the .NET SDK, Node.js, and a dedicated Azure SQL development database. Development and deployed environments must use separate databases. Credentials and environment-specific settings must not be committed to source control.
+Configure local DB container by setting password for `MSSQL_SA_PASSWORD` in `infrastructure/.env`. Then add an `appsettings.Local.json` and include a connection string with that same password, such as `Server=localhost,1433;Database=RobotStore;User Id=sa;Password=SecurePassword!;Encrypt=True;TrustServerCertificate=True;`.
 
 ## Documentation
 
