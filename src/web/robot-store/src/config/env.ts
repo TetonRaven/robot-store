@@ -11,7 +11,7 @@ export async function initializeConfig(): Promise<void> {
 
   if (!response.ok) {
     throw new Error(
-      `Failed to load configuration: ${response.status}`
+      `Failed to load configuration: ${response.status.toString()}`
     );
   }
 
