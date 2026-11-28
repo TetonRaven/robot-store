@@ -1,10 +1,41 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
-  ?? 'http://localhost:5158/api';
-
-if (!apiBaseUrl) {
-  throw new Error('VITE_API_BASE_URL is not configured. See .env.example.');
+interface AppConfig {
+  readonly apiBaseUrl: string;
 }
 
-export const config = {
-  apiBaseUrl: apiBaseUrl.replace(/\/+$/, ''),
-} as const;
+let config: AppConfig | undefined;
+
+export async function initializeConfig(): Promise<void> {
+  const response = await fetch('/config.json', {
+    cache: 'no-store',
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to load configuration: ${response.status}`
+    );
+  }
+
+  const data: unknown = await response.json();
+
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('apiBaseUrl' in data) ||
+    typeof data.apiBaseUrl !== 'string' ||
+    !data.apiBaseUrl.trim()
+  ) {
+    throw new Error('Invalid application configuration.');
+  }
+
+  config = Object.freeze({
+    apiBaseUrl: data.apiBaseUrl.replace(/\/+$/, ''),
+  });
+}
+
+export function getConfig(): AppConfig {
+  if (!config) {
+    throw new Error('Application configuration not initialized.');
+  }
+
+  return config;
+}

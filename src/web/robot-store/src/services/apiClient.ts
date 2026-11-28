@@ -1,8 +1,8 @@
-import { config } from '../config/env';
+import { getConfig } from '../config/env';
 
 export class ApiError extends Error {
   readonly status: number;
-
+  
   constructor(status: number, message: string) {
     super(message);
     this.name = 'ApiError';
@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(`${config.apiBaseUrl}${path}`, {
+  const response = await fetch(`${getConfig().apiBaseUrl}${path}`, {
     headers: { Accept: 'application/json' },
     signal,
   });
