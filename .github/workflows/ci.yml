@@ -81,3 +81,26 @@ jobs:
                 name: robot-store-web
                 path: src/web/robot-store/dist
                 if-no-files-found: error
+    
+    authenticate-azure:
+        needs: [build-api, build-web]
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        runs-on: ubuntu-latest
+        environment: Development
+
+        permissions:
+            id-token: write
+            contents: read
+
+        steps:
+            - name: Azure login
+              uses: azure/login@v3
+              with:
+                client-id: ${{ secrets.AZURE_CLIENT_ID }}
+                tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+                subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+            - name: Verify Azure access
+              run: |
+                az account show
+                az resource list --output table
