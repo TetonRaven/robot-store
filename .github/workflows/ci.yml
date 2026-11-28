@@ -46,6 +46,26 @@ jobs:
                 name: robot-store-api
                 path: artifacts/api
                 if-no-files-found: error
+
+            - name: Restore .NET tools
+              run: dotnet tool restore
+
+            - name: Build migration bundle
+              run: >
+                dotnet ef migrations bundle
+                --project ./src/services/RobotStore.Api/RobotStore.Api.csproj
+                --startup-project ./src/services/RobotStore.Api/RobotStore.Api.csproj
+                --configuration Release
+                --self-contained
+                --target-runtime linux-x64
+                --output ${{ github.workspace }}/artifacts/migrations/efbundle
+
+            - name: Upload migration artifact
+              uses: actions/upload-artifact@v4
+              with:
+                name: robot-store-migrations
+                path: artifacts/migrations
+                if-no-files-found: error  
     
     build-web:
         runs-on: ubuntu-latest
@@ -82,7 +102,7 @@ jobs:
                 path: src/web/robot-store/dist
                 if-no-files-found: error
     
-    authenticate-azure:
+    migrate-database:
         needs: [build-api, build-web]
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         runs-on: ubuntu-latest
@@ -100,7 +120,15 @@ jobs:
                 tenant-id: ${{ secrets.AZURE_TENANT_ID }}
                 subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-            - name: Verify Azure access
+            - name: Download migration bundle
+              uses: actions/download-artifact@v4
+              with:
+                name: robot-store-migrations
+                path: migrations
+
+            - name: Apply database migrations
+              env:
+                SQL_CONNECTION_STRING: ${{ vars.AZURE_SQL_CONNECTION_STRING }}
               run: |
-                az account show
-                az resource list --output table
+                chmod +x migrations/efbundle
+                ./migrations/efbundle --connection "$SQL_CONNECTION_STRING"
