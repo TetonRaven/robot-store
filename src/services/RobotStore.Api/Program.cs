@@ -15,8 +15,13 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
 
 builder.Services.AddDbContext<RobotStoreContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("RobotStore")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("RobotStore"), sql =>
+    {
+        sql.EnableRetryOnFailure(
+            maxRetryCount: 10,
+            maxRetryDelay: TimeSpan.FromSeconds(30),
+            errorNumbersToAdd: null);
+    }));
 
 var app = builder.Build();
 

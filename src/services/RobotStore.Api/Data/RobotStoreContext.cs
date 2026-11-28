@@ -7,6 +7,7 @@ public class RobotStoreContext : DbContext
 {
     public RobotStoreContext(DbContextOptions<RobotStoreContext> options) : base(options)
     {
+        
     }
 
     public virtual DbSet<Product> Products { get; set; }
