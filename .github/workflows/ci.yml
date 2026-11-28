@@ -36,6 +36,16 @@ jobs:
               with:
                 name: api-test-results
                 path: '**/TestResults/*.trx'
+
+            - name: Publish
+              run: dotnet publish ./src/services/RobotStore.Api/RobotStore.Api.csproj --configuration Release --no-build --no-restore --output ${{ github.workspace }}/artifacts/api
+
+            - name: Upload API artifact
+              uses: actions/upload-artifact@v4
+              with:
+                name: robot-store-api
+                path: artifacts/api
+                if-no-files-found: error
     
     build-web:
         runs-on: ubuntu-latest
@@ -64,3 +74,10 @@ jobs:
 
             - name: Test
               run: npm run test -- --run
+
+            - name: Upload web artifact
+              uses: actions/upload-artifact@v4
+              with:
+                name: robot-store-web
+                path: src/web/robot-store/dist
+                if-no-files-found: error
