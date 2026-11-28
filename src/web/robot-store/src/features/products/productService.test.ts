@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { initializeConfig } from '../../config/env';
 import { ApiError } from '../../services/apiClient';
 import { getProducts } from './productService';
 
-vi.hoisted(() => {
-  vi.stubEnv('VITE_API_BASE_URL', 'http://api.test/api/');
+beforeEach(async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(new Response(JSON.stringify({ apiBaseUrl: 'http://api.test/api/' }))),
+  );
+  await initializeConfig();
 });
 
 afterEach(() => {
