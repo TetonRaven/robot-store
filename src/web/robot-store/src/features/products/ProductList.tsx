@@ -2,8 +2,8 @@ import { useProducts } from './useProducts';
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-export function ProductList() {
-  const { products, loading, error, reload } = useProducts();
+export function ProductList({ featured }: { featured?: boolean }) {
+  const { products, loading, error, reload } = useProducts({ featured });
 
   if (loading) return <p>Loading products...</p>;
 

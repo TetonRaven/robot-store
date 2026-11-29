@@ -21,9 +21,16 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IEnumerable<Product>> Get()
+    public async Task<IEnumerable<Product>> Get([FromQuery] bool? featured = null)
     {
-        var products = await _context.Products.AsNoTracking().ToArrayAsync();
+        var query = _context.Products.AsNoTracking();
+
+        if (featured.HasValue)
+        {
+            query = query.Where(p => p.IsFeatured == featured.Value);
+        }
+
+        var products = await query.ToArrayAsync();
 
         foreach (var product in products)
         {

@@ -1,6 +1,12 @@
 import { apiGet } from '../../services/apiClient';
 import type { Product } from './types';
 
-export function getProducts(signal?: AbortSignal): Promise<Product[]> {
-  return apiGet<Product[]>('/products', signal);
+export interface GetProductsOptions {
+  featured?: boolean;
+  signal?: AbortSignal;
+}
+
+export function getProducts({ featured, signal }: GetProductsOptions = {}): Promise<Product[]> {
+  const query = featured === undefined ? '' : `?featured=${String(featured)}`;
+  return apiGet<Product[]>(`/products${query}`, signal);
 }

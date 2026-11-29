@@ -5,7 +5,8 @@ function App() {
   return (
     <>
       <h1>Welcome to Robot Store</h1>
-      <ProductList />
+      <h2>Featured Robots</h2>
+      <ProductList featured />
     </>
   )
 }
