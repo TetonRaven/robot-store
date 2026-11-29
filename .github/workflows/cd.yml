@@ -40,3 +40,113 @@ jobs:
               .status == "completed" and
               .conclusion == "success"
             '
+
+  migrate-database:
+    needs: validate-release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: Production
+
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+
+    steps:
+      - name: Azure login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Download migration bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: robot-store-migrations
+          path: migrations
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Apply database migrations
+        env:
+          SQL_CONNECTION_STRING: ${{ vars.AZURE_SQL_CONNECTION_STRING }}
+        run: |
+          chmod +x migrations/efbundle
+          ./migrations/efbundle --connection "$SQL_CONNECTION_STRING"
+
+  deploy-api:
+    needs: migrate-database
+    runs-on: ubuntu-latest
+    environment: Production
+
+    permissions:
+      id-token: write
+      contents: read
+      actions: read
+
+    steps:
+      - name: Azure login
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Download API artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: robot-store-api
+          path: api
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Deploy API to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: api
+
+      - name: Verify API deployment
+        run: |
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-delay 10 \
+            --retry-all-errors \
+            --max-time 60 \
+            "${{ vars.AZURE_API_BASE_URL }}/products"
+
+  deploy-web:
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    environment: Production
+
+    steps:
+      - name: Download web artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: robot-store-web
+          path: web
+          run-id: ${{ inputs.ci_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Configure web application
+        env:
+          API_BASE_URL: ${{ vars.AZURE_API_BASE_URL }}
+        run: |
+          : "${API_BASE_URL:?API_BASE_URL is not configured}"
+
+          jq -n \
+            --arg apiBaseUrl "$API_BASE_URL" \
+            '{apiBaseUrl: $apiBaseUrl}' \
+            > web/config.json
+
+      - name: Deploy web application
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: web
+          output_location: ""
+          skip_app_build: true
+          skip_api_build: true
