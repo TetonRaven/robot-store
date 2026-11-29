@@ -28,16 +28,21 @@ public class ProductsControllerTests
                 .Build());
     }
 
-    [Fact]
-    public async Task Get_ReturnsProducts()
+    private void SetupProducts()
     {
         _dbContextMock.Setup(db => db.Products)
             .ReturnsDbSet(new List<Product>
             {
-                new() { Name = "Product 1", ImageFileName = "product 1.png" },
+                new() { Name = "Product 1", ImageFileName = "product 1.png", IsFeatured = true },
                 new() { Name = "Product 2" },
-                new() { Name = "Product 3" }
+                new() { Name = "Product 3", IsFeatured = true }
             });
+    }
+
+    [Fact]
+    public async Task Get_ReturnsProducts()
+    {
+        SetupProducts();
 
         var result = (await _controller.Get()).ToArray();
 
@@ -45,5 +50,17 @@ public class ProductsControllerTests
         Assert.Equal(3, result.Length);
         Assert.Equal("https://images.test/product-images/product%201.png", result[0].ImageUrl);
         Assert.Null(result[1].ImageUrl);
+    }
+
+    [Theory]
+    [InlineData(true, new[] { "Product 1", "Product 3" })]
+    [InlineData(false, new[] { "Product 2" })]
+    public async Task Get_FiltersByFeatured(bool featured, string[] expectedNames)
+    {
+        SetupProducts();
+
+        var result = await _controller.Get(featured);
+
+        Assert.Equal(expectedNames, result.Select(p => p.Name));
     }
 }

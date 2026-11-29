@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getProducts } from './productService';
 import type { Product } from './types';
 
-export function useProducts() {
+export function useProducts({ featured }: { featured?: boolean } = {}) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -11,7 +11,7 @@ export function useProducts() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getProducts(controller.signal)
+    getProducts({ featured, signal: controller.signal })
       .then((result) => {
         setProducts(result);
         setError(null);
@@ -27,7 +27,7 @@ export function useProducts() {
     return () => {
       controller.abort();
     };
-  }, [reloadCount]);
+  }, [featured, reloadCount]);
 
   const reload = useCallback(() => {
     setLoading(true);
