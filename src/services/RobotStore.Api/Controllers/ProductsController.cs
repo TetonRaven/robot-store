@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 using RobotStore.Api.Models;
 using RobotStore.Api.Data;
@@ -10,15 +11,28 @@ namespace RobotStore.Api.Controllers;
 public class ProductsController : ControllerBase
 {
     private readonly RobotStoreContext _context;
-    
-    public ProductsController(RobotStoreContext context)
+    private readonly string _imageBaseUrl;
+
+    public ProductsController(RobotStoreContext context, IConfiguration configuration)
     {
         _context = context;
+        _imageBaseUrl = configuration["ProductImages:BaseUrl"]?.TrimEnd('/')
+            ?? throw new InvalidOperationException("ProductImages:BaseUrl is not configured.");
     }
 
     [HttpGet]
-    public IEnumerable<Product> Get()
+    public async Task<IEnumerable<Product>> Get()
     {
-        return _context.Products.ToArray();
+        var products = await _context.Products.AsNoTracking().ToArrayAsync();
+
+        foreach (var product in products)
+        {
+            if (!string.IsNullOrWhiteSpace(product.ImageFileName))
+            {
+                product.ImageUrl = $"{_imageBaseUrl}/{Uri.EscapeDataString(product.ImageFileName)}";
+            }
+        }
+
+        return products;
     }
 }

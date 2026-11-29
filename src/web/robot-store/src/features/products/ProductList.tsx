@@ -22,7 +22,10 @@ export function ProductList() {
     <ul>
       {products.map((product) => (
         <li key={product.id}>
-          {product.name} - {currency.format(product.price)}
+          {product.imageUrl && (
+            <img src={product.imageUrl} alt={product.name} width={120} height={120} />
+          )}
+          <div>{product.name} - {currency.format(product.price)}</div>
         </li>
       ))}
     </ul>
