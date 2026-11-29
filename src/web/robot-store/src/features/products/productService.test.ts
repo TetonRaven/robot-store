@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe('getProducts', () => {
   it('requests /products from the configured base URL and returns the products', async () => {
-    const products = [{ id: 1, name: 'Robot A', price: 100 }];
+    const products = [{ id: 1, name: 'Robot A', price: 100, imageUrl: 'http://img.test/a.png' }];
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(products)));
     vi.stubGlobal('fetch', fetchMock);
 
