@@ -2,7 +2,7 @@
 
 ## Status
 
-This document describes the agreed starting architecture, not an implemented or deployed system. The starting point represents an existing enterprise application undergoing incremental modernization: Ordering has already been extracted from the monolith into an independently deployable API, while the relational persistence layer remains shared.
+This document describes the agreed starting architecture, not an implemented or deployed system. The starting point represents an existing enterprise application undergoing incremental modernization: Ordering has already been extracted from the monolith into an independently deployable API, while the relational persistence layer remains shared for the remaining monolith capabilities. Ordering has since been given its own database (see [ADR 0001](adr/0001-separate-order-database.md)).
 
 This is the baseline architecture, not a prescribed target architecture. Details will evolve as requirements are established and the application is built.
 
@@ -21,7 +21,7 @@ flowchart TD
     BFF --> Order[RobotStore.Order.Api]
     InternalUI[Internal UI - Product and Photo Management] --> API
     API --> DB[(Azure SQL Database)]
-    Order --> DB
+    Order --> OrderDB[(Azure SQL Database - Orders)]
     InternalUI --- Blob[(Azure Blob Storage - Product Photos)]
     Blob --- Photo[Product Photo Processing Function]
     Generator[Robot Event Generator - Azure Function] --> Table[(Azure Table Storage)]
@@ -32,7 +32,7 @@ flowchart TD
 
 The customer-facing and internal UIs are separate React and Vue applications, respectively. The customer UI accesses backend capabilities through a Backend for Frontend (BFF). The internal UI supports product and photo management.
 
-The monolith and Order API are independently deployable ASP.NET Core applications. The monolith retains the Account, Customer, Product Catalog, and Inventory capabilities. Ordering is a separate service, but both applications use the same relational database and EF Core context definition.
+The monolith and Order API are independently deployable ASP.NET Core applications. The monolith retains the Account, Customer, Product Catalog, and Inventory capabilities. Ordering is a separate service with its own Azure SQL database, EF Core context, and migrations.
 
 Azure Functions support product photo processing and robot event polling. The Robot Event API and Event Generator represent an external monitoring system and are implemented separately from the RobotStore business applications. The generator produces events stored in Azure Table Storage; the poller retrieves events through the Robot Event API and writes them directly to Azure SQL for consumption by the customer portal through the application backend.
 
@@ -58,17 +58,17 @@ These are initial responsibility boundaries, not a complete specification of bus
 - Use explicit interfaces for in-process business operations and explicit HTTP contracts for communication between independently deployed services where required.
 - Define observable service behavior, including filtering semantics, side effects, and failure conditions. Consumers must not rely on undocumented implementation behavior.
 - Avoid circular dependencies and unnecessary duplication of business logic. Keep business logic independent of HTTP transport and frontend presentation.
-- The shared persistence layer is an intentional exception to independent service data ownership in the starting architecture.
+- The Order API owns its own database. Other capabilities remain on the monolith's shared persistence layer until separately decided.
 
 ## Persistence
 
-Use Entity Framework Core with a single Azure SQL database. The monolith and Order API use this common persistence model; each runtime maintaings its own DbContext. Use separate databases for development and production.
+Use Entity Framework Core. The monolith uses its own Azure SQL database and DbContext; the Order API uses a separate Azure SQL database with its own DbContext and migrations. Use separate databases for development and production.
 
-The shared database and context are intentional characteristics of the baseline architecture. Separate service-owned schemas and databases are not initial requirements. Coordinate schema changes and migrations across applications that depend on the shared model.
+The Order API owns the order data and schema; other services must not read or write it directly and must use the Order API's HTTP contract. Within the monolith, capabilities continue to share one database and context. Cross-service references (for example, order items referencing product IDs) are plain identifiers without database foreign keys.
 
 The Robot Event Poller writes directly to the relational database as part of the current ingestion data flow. The external robot monitoring system uses Azure Table Storage independently of the relational application database. Product photos are stored in Azure Blob Storage.
 
-Determine transaction boundaries and consistency requirements from actual business workflows. A shared database does not make operations across separate service processes atomic. Consider concurrency, partial failures, retries, idempotency, and recovery where relevant. Do not introduce distributed transaction or messaging infrastructure speculatively.
+Determine transaction boundaries and consistency requirements from actual business workflows. Separate databases mean operations across service processes are not atomic. Consider concurrency, partial failures, retries, idempotency, and recovery where relevant. Do not introduce distributed transaction or messaging infrastructure speculatively.
 
 ## Deployment and Infrastructure
 

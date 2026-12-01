@@ -1,0 +1,18 @@
+@RobotStore.Order.Api_HostAddress = http://localhost:5012
+
+GET {{RobotStore.Order.Api_HostAddress}}/api/orders
+Accept: application/json
+
+###
+
+POST {{RobotStore.Order.Api_HostAddress}}/api/orders
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "items": [
+    { "productId": 1, "quantity": 2, "unitPrice": 100.00 }
+  ]
+}
+
+###

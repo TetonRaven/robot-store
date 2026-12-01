@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RobotStore.Api.Clients;
 using RobotStore.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,13 @@ builder.Services.AddDbContext<RobotStoreContext>(options =>
             maxRetryDelay: TimeSpan.FromSeconds(30),
             errorNumbersToAdd: null);
     }));
+
+builder.Services.AddHttpClient<OrderApiClient>(client =>
+{
+    var baseUrl = builder.Configuration["OrderApi:BaseUrl"]
+        ?? throw new InvalidOperationException("OrderApi:BaseUrl is not configured.");
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+});
 
 var app = builder.Build();
 
