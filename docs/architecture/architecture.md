@@ -99,3 +99,23 @@ Potential future changes include extracting additional business capabilities fro
 Repository separation is not a prerequisite for independent deployment. Evaluate architectural changes against business requirements, operational costs, and the existing system's behavior. Preserve business invariants through each transformation.
 
 Record significant architectural decisions in `docs/architecture/adr/`, including context, alternatives, the decision, and consequences. Update this document to reflect the current architecture rather than retaining obsolete implementation guidance or presenting proposed changes as implemented decisions.
+
+## Controllers, Repositories, and Domain Logic
+
+### Repositories
+
+- Repositories are specific to domain entities or aggregates (e.g., `CustomerRepository`, `OrderRepository`).
+- Repositories encapsulate persistence, query construction, and interaction with the underlying data store.
+
+### Controllers
+
+- Controllers call repositories directly for read operations. Do not introduce an intermediate service layer for data retrieval.
+- Controllers may orchestrate straightforward write operations using domain entities and repositories.
+- Controllers are responsible for HTTP concerns and lightweight orchestration, not business logic.
+
+### Domain Logic and Services
+
+- Business rules and invariants should reside within domain entities wherever practical.
+- Do not introduce pass-through services that merely delegate calls to repositories.
+
+Additional abstractions must be justified by actual complexity or demonstrated need, not anticipated future requirements.

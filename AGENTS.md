@@ -45,3 +45,16 @@ If a task requires a significant architectural change, a new major dependency, o
 - Do not weaken configuration-related `.gitignore` rules
   without explicit approval.
 - Provide sensible, non-sensitive defaults for local development wherever possible. Environment-specific configuration should override defaults rather than be required for basic local execution. Never provide default production credentials or secrets.
+
+## Authoritative Documentation
+
+- `docs/architecture.md` defines the architectural constraints and patterns of the system.
+- `docs/coding-standards.md` defines mandatory implementation and testing standards.
+
+Read and follow the applicable documentation before designing, implementing, or modifying code.
+
+## Architectural Compliance
+
+Do not introduce architectural layers, abstractions, or patterns that conflict with the documented architecture, even if those patterns are common in other applications.
+
+If a requirement appears to warrant a deviation from the established architecture, identify the conflict and obtain approval before implementation. Do not silently reinterpret or modify architectural rules.
