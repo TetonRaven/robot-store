@@ -43,6 +43,14 @@ public class OrdersController : ControllerBase
             item.OrderId = 0;
         }
 
+        // Get customer by id
+        // Get products by id
+        // Process
+            // Verify customer and product ids
+            // Calculate price
+        // Persist
+        // Notify inventory
+
         var created = await _repository.AddAsync(order);
         
         return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
