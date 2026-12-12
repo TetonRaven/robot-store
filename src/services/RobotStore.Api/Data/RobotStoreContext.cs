@@ -11,4 +11,5 @@ public class RobotStoreContext : DbContext
     }
 
     public virtual DbSet<Product> Products { get; set; }
+    public virtual DbSet<Customer> Customers { get; set; }
 }
