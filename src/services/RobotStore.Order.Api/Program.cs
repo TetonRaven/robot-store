@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RobotStore.Order.Api.Data;
+using RobotStore.Order.Api.Providers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,13 @@ builder.Services.AddDbContext<OrderContext>(options =>
     }));
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+
+builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(client =>
+{
+    var baseUrl = builder.Configuration["MonolithApi:BaseUrl"]
+        ?? throw new InvalidOperationException("MonolithApi:BaseUrl is not configured.");
+    client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+});
 
 var app = builder.Build();
 

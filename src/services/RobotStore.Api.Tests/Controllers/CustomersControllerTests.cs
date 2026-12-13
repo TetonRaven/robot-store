@@ -22,7 +22,7 @@ public class CustomersControllerTests
     {
         _repository.Setup(r => r.GetByIdAsync(42)).ReturnsAsync((Customer?)null);
 
-        var result = await _controller.Get(42);
+        var result = await _controller.GetById(42);
 
         Assert.IsType<NotFoundResult>(result.Result);
     }
@@ -33,7 +33,7 @@ public class CustomersControllerTests
         var customer = new Customer { Id = 7, FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com" };
         _repository.Setup(r => r.GetByIdAsync(7)).ReturnsAsync(customer);
 
-        var result = await _controller.Get(7);
+        var result = await _controller.GetById(7);
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Same(customer, ok.Value);
@@ -49,7 +49,7 @@ public class CustomersControllerTests
         };
         _repository.Setup(r => r.GetAllAsync()).ReturnsAsync(customers);
 
-        var result = await _controller.GetAll();
+        var result = await _controller.Get();
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Same(customers, ok.Value);

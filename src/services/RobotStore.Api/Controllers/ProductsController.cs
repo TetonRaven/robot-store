@@ -21,13 +21,21 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IEnumerable<Product>> Get([FromQuery] bool? featured = null)
+    public async Task<ActionResult<IEnumerable<Product>>> Get(
+        [FromQuery] bool? featured = null,
+        [FromQuery] int[]? ids = null)
     {
         var query = _context.Products.AsNoTracking();
 
         if (featured.HasValue)
         {
             query = query.Where(p => p.IsFeatured == featured.Value);
+        }
+
+        // Omitting ids (or passing none) returns all products; unknown ids are ignored.
+        if (ids is { Length: > 0 })
+        {
+            query = query.Where(p => ids.Contains(p.Id));
         }
 
         var products = await query.ToArrayAsync();
@@ -40,6 +48,6 @@ public class ProductsController : ControllerBase
             }
         }
 
-        return products;
+        return Ok(products);
     }
 }

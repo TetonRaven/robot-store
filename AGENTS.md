@@ -53,6 +53,8 @@ If a task requires a significant architectural change, a new major dependency, o
 
 Read and follow the applicable documentation before designing, implementing, or modifying code.
 
+The architecture backlog contains unresolved architectural considerations. Do not treat its contents as approved decisions or implementation instructions.
+
 ## Architectural Compliance
 
 Do not introduce architectural layers, abstractions, or patterns that conflict with the documented architecture, even if those patterns are common in other applications.
