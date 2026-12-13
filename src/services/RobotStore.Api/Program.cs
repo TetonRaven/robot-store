@@ -24,6 +24,8 @@ builder.Services.AddDbContext<RobotStoreContext>(options =>
             errorNumbersToAdd: null);
     }));
 
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+
 builder.Services.AddHttpClient<OrderApiClient>(client =>
 {
     var baseUrl = builder.Configuration["OrderApi:BaseUrl"]
