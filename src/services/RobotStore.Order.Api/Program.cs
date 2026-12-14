@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Providers;
+using RobotStore.Order.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,8 +20,6 @@ builder.Services.AddDbContext<OrderContext>(options =>
             errorNumbersToAdd: null);
     }));
 
-builder.Services.AddScoped<IOrderRepository, OrderRepository>();
-
 void ConfigureRobotStoreApiClient(HttpClient client)
 {
     var baseUrl = builder.Configuration["RobotStoreApi:BaseUrl"]
@@ -28,6 +27,8 @@ void ConfigureRobotStoreApiClient(HttpClient client)
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
 }
 
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IPlaceOrderService, PlaceOrderService>();
 builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(ConfigureRobotStoreApiClient);
 builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(ConfigureRobotStoreApiClient);
 
