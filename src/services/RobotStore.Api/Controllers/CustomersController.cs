@@ -16,17 +16,17 @@ public class CustomersController : ControllerBase
         _repository = repository;
     }
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<Customer>>> GetAll()
-    {
-        return Ok(await _repository.GetAllAsync());
-    }
-
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Customer>> Get(int id)
+    public async Task<ActionResult<Customer>> GetById(int id)
     {
         var customer = await _repository.GetByIdAsync(id);
 
         return customer is null ? NotFound() : Ok(customer);
     }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<Customer>>> Get()
+    {
+        return Ok(await _repository.GetAllAsync());
+    }    
 }

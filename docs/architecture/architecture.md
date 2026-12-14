@@ -6,6 +6,18 @@ This document describes the agreed starting architecture, not an implemented or 
 
 This is the baseline architecture, not a prescribed target architecture. Details will evolve as requirements are established and the application is built.
 
+## Architectural Philosophy
+
+Apply domain-driven design principles where they provide demonstrable value. Favor simple implementations that can evolve over more sophisticated implementations that anticipate complexity.
+
+Abstractions and architectural layers must represent meaningful responsibilities, encapsulate complexity, or establish necessary boundaries.
+
+The objective is not to minimize abstraction, but to eliminate abstraction and indirection that serve no meaningful purpose.
+
+Do not introduce intermediate layers solely to satisfy a conventional architectural pattern, maintain structural symmetry, or accommodate hypothetical future requirements.
+
+Introduce new abstractions when a distinct responsibility or boundary emerges. Architectural consistency is achieved through consistent application of these principles, not through uniformity of class structure.
+
 ## Architectural Approach
 
 Evolve the existing architecture incrementally in response to business and technical requirements, including independent scalability, reuse of business capabilities across applications, and maintainability. Consider the business cost and risk of architectural change as well as implementation and operational costs.
@@ -60,6 +72,50 @@ These are initial responsibility boundaries, not a complete specification of bus
 - Avoid circular dependencies and unnecessary duplication of business logic. Keep business logic independent of HTTP transport and frontend presentation.
 - The Order API owns its own database. Other capabilities remain on the monolith's shared persistence layer until separately decided.
 
+## Application Architecture
+
+### Repositories
+
+- Repositories are specific to domain entities or aggregates (e.g., `CustomerRepository`, `OrderRepository`).
+- Repositories encapsulate persistence, query construction, and interaction with the underlying data store.
+- Repositories encapsulate persistence operations and queries that have meaningful domain or application responsibilities.
+- Controllers may query the data context directly for straightforward read operations that serve API-specific retrieval and representation requirements. Do not introduce repository methods or query abstractions solely to conceal the use of the underlying data access framework.
+- Persistence of domain aggregates and retrieval for domain operations should generally be encapsulated within domain-specific repositories.
+
+### Controllers
+
+- Controllers call repositories directly for read operations. Do not introduce an intermediate service layer for data retrieval.
+- Controllers may orchestrate straightforward write operations using domain entities and repositories.
+- Controllers are responsible for HTTP concerns and lightweight orchestration, not business logic.
+
+### Domain Logic and Services
+
+- Business rules and invariants should reside within domain entities wherever practical.
+- Do not introduce pass-through services that merely delegate calls to repositories.
+- Introduce application services when orchestration becomes sufficiently complex to warrant extraction from a controller or when orchestration must be reused.
+- Introduce domain services when business logic does not naturally belong to an individual domain entity.
+- Services should be focused on specific operations or responsibilities (e.g., CancelOrderService) rather than mirroring repository interfaces.
+
+Additional abstractions must be justified by actual complexity or demonstrated need, not anticipated future requirements.
+
+### Domain Integrity
+
+Domain entities are behavioral models, not merely mutable representations of persisted data.
+
+Business invariants must be enforced by the domain wherever they can be expressed within it. Changes to business-significant state should occur through meaningful domain operations rather than unrestricted property assignment.
+
+API request models may represent incoming data but must not substitute for domain entities or be persisted without appropriate domain validation.
+
+Application services coordinate domain behavior; they do not replace it. Repositories persist and retrieve domain state; they do not determine valid business state.
+
+Reuse should emerge from cohesive responsibilities and meaningful contracts, not from grouping operations around a common entity type.
+
+### Orchestration and Extraction
+
+Do not extract orchestration solely because it resides in a controller. Conversely, do not retain logic in a controller when it belongs to a domain entity, domain service, repository, or independently meaningful application service.
+
+Architectural compliance is determined by the appropriate placement of responsibilities, not merely by the presence of prescribed layers.
+
 ## Persistence
 
 Use Entity Framework Core. The monolith uses its own Azure SQL database and DbContext; the Order API uses a separate Azure SQL database with its own DbContext and migrations. Use separate databases for development and production.
@@ -99,23 +155,3 @@ Potential future changes include extracting additional business capabilities fro
 Repository separation is not a prerequisite for independent deployment. Evaluate architectural changes against business requirements, operational costs, and the existing system's behavior. Preserve business invariants through each transformation.
 
 Record significant architectural decisions in `docs/architecture/adr/`, including context, alternatives, the decision, and consequences. Update this document to reflect the current architecture rather than retaining obsolete implementation guidance or presenting proposed changes as implemented decisions.
-
-## Controllers, Repositories, and Domain Logic
-
-### Repositories
-
-- Repositories are specific to domain entities or aggregates (e.g., `CustomerRepository`, `OrderRepository`).
-- Repositories encapsulate persistence, query construction, and interaction with the underlying data store.
-
-### Controllers
-
-- Controllers call repositories directly for read operations. Do not introduce an intermediate service layer for data retrieval.
-- Controllers may orchestrate straightforward write operations using domain entities and repositories.
-- Controllers are responsible for HTTP concerns and lightweight orchestration, not business logic.
-
-### Domain Logic and Services
-
-- Business rules and invariants should reside within domain entities wherever practical.
-- Do not introduce pass-through services that merely delegate calls to repositories.
-
-Additional abstractions must be justified by actual complexity or demonstrated need, not anticipated future requirements.

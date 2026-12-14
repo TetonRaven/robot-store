@@ -53,8 +53,18 @@ If a task requires a significant architectural change, a new major dependency, o
 
 Read and follow the applicable documentation before designing, implementing, or modifying code.
 
+The architecture backlog contains unresolved architectural considerations. Do not treat its contents as approved decisions or implementation instructions.
+
 ## Architectural Compliance
 
 Do not introduce architectural layers, abstractions, or patterns that conflict with the documented architecture, even if those patterns are common in other applications.
 
 If a requirement appears to warrant a deviation from the established architecture, identify the conflict and obtain approval before implementation. Do not silently reinterpret or modify architectural rules.
+
+## Working Tree Awareness
+
+- Treat the current contents of the working tree as authoritative.
+- The developer may modify code between agent requests.
+- Before implementing a task, re-read the relevant source files, interfaces, and tests, even if they were read or modified earlier in the conversation.
+- Do not assume that previously generated code remains unchanged.
+- Preserve developer modifications unless explicitly instructed otherwise.
