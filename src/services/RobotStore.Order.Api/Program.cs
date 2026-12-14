@@ -21,12 +21,15 @@ builder.Services.AddDbContext<OrderContext>(options =>
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 
-builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(client =>
+void ConfigureRobotStoreApiClient(HttpClient client)
 {
-    var baseUrl = builder.Configuration["MonolithApi:BaseUrl"]
-        ?? throw new InvalidOperationException("MonolithApi:BaseUrl is not configured.");
+    var baseUrl = builder.Configuration["RobotStoreApi:BaseUrl"]
+        ?? throw new InvalidOperationException("RobotStoreApi:BaseUrl is not configured.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
-});
+}
+
+builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(ConfigureRobotStoreApiClient);
+builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(ConfigureRobotStoreApiClient);
 
 var app = builder.Build();
 

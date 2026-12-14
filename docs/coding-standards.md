@@ -1,3 +1,7 @@
+## General
+
+All times should be treated as UTC. Default to DateTimeOffset for property and variable types, unless explictly inappropriate.
+
 ## API Controllers
 
 Controller actions must return `ActionResult<T>` when returning a typed response body, or `IActionResult` when no specific response body type applies.

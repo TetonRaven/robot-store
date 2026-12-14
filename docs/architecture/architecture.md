@@ -8,6 +8,8 @@ This is the baseline architecture, not a prescribed target architecture. Details
 
 ## Architectural Philosophy
 
+Apply domain-driven design principles where they provide demonstrable value. Favor simple implementations that can evolve over more sophisticated implementations that anticipate complexity.
+
 Abstractions and architectural layers must represent meaningful responsibilities, encapsulate complexity, or establish necessary boundaries.
 
 The objective is not to minimize abstraction, but to eliminate abstraction and indirection that serve no meaningful purpose.
