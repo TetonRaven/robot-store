@@ -5,7 +5,7 @@ using RobotStore.Order.Api.Providers;
 
 namespace RobotStore.Order.Api.Services;
 
-public class PlaceOrderService
+public class PlaceOrderService : IPlaceOrderService
 {
     private readonly IOrderRepository _repository;
     private readonly ICustomerProvider _customerProvider;
