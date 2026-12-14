@@ -20,11 +20,10 @@ public class PlaceOrderService
 
     public async Task<Domain.Order> ExecuteAsync(int customerId, IEnumerable<ProductQuantity> items)
     {
-        // Get customer and products
         var customer = await _customerProvider.GetCustomerAsync(customerId);
         if (customer is null)
         {
-            throw new InvalidOperationException($"Customer {customerId} was not found.");
+            throw new BusinessValidationException($"Customer {customerId} was not found.");
         }
 
         var productIds = items.Select(i => i.ProductId).Distinct().ToList();
@@ -34,21 +33,28 @@ public class PlaceOrderService
         }
 
         var products = (await _productProvider.GetProductsAsync(productIds)).ToList();
-        if (products.Count == 0)
+        var productsById = products.ToDictionary(p => p.Id);
+                
+        var missingIds = productIds.Where(id => !productsById.ContainsKey(id)).ToList();
+        if (missingIds.Count > 0)
         {
-            throw new BusinessValidationException("None of the requested products were found.");
+            throw new BusinessValidationException(
+                $"One or more requested products were not found. Product ids: {string.Join(", ", missingIds)}.");
         }
 
         // Check inventory
         
-        // Create
-        var order = new Domain.Order(customerId, new List<OrderItem>());
+        var orderItems = items
+            .GroupBy(i => i.ProductId)
+            .Select(g => new OrderItem(g.Key, g.Sum(i => i.Quantity), productsById[g.Key].Price))
+            .ToList();
 
-        // Persist
-        //var created = await _repository.AddAsync(order);
+        var order = new Domain.Order(customerId, orderItems);
+
+        var created = await _repository.AddAsync(order);
 
         // Notify inventory    
 
-        return order;
+        return created;
     }
 }

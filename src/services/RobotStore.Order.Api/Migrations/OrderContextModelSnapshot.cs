@@ -17,12 +17,12 @@ namespace RobotStore.Order.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("RobotStore.Order.Api.Models.Order", b =>
+            modelBuilder.Entity("RobotStore.Order.Api.Domain.Order", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -46,7 +46,7 @@ namespace RobotStore.Order.Api.Migrations
                     b.ToTable("Orders");
                 });
 
-            modelBuilder.Entity("RobotStore.Order.Api.Models.OrderItem", b =>
+            modelBuilder.Entity("RobotStore.Order.Api.Domain.OrderItem", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -74,16 +74,16 @@ namespace RobotStore.Order.Api.Migrations
                     b.ToTable("OrderItems");
                 });
 
-            modelBuilder.Entity("RobotStore.Order.Api.Models.OrderItem", b =>
+            modelBuilder.Entity("RobotStore.Order.Api.Domain.OrderItem", b =>
                 {
-                    b.HasOne("RobotStore.Order.Api.Models.Order", null)
+                    b.HasOne("RobotStore.Order.Api.Domain.Order", null)
                         .WithMany("Items")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("RobotStore.Order.Api.Models.Order", b =>
+            modelBuilder.Entity("RobotStore.Order.Api.Domain.Order", b =>
                 {
                     b.Navigation("Items");
                 });

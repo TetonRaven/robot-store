@@ -29,7 +29,7 @@ public class OrderItemTests
     {
         var ex = Assert.Throws<ArgumentOutOfRangeException>(() => new OrderItem(1, 1, -0.01m));
 
-        Assert.Equal("price", ex.ParamName);
+        Assert.Equal("unitPrice", ex.ParamName);
     }
 
     [Fact]

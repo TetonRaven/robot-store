@@ -56,6 +56,17 @@ public class OrderTests
     }
 
     [Fact]
+    public void Constructor_ValidArguments_SetsCreatedAtToCurrentUtcTime()
+    {
+        var before = DateTimeOffset.UtcNow;
+
+        var order = new DomainOrder(5, ValidItems);
+
+        var after = DateTimeOffset.UtcNow;
+        Assert.InRange(order.CreatedAt, before, after);
+    }
+
+    [Fact]
     public void Constructor_ItemsSourceModifiedAfterConstruction_OrderItemsUnchanged()
     {
         var source = new List<OrderItem> { new(1, 1, 1m) };

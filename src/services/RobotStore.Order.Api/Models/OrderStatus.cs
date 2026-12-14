@@ -6,7 +6,8 @@ namespace RobotStore.Order.Api.Models;
 public enum OrderStatus
 {
     Pending,
-    Paid,
+    Processing,
     Shipped,
+    Delivered,
     Cancelled
 }

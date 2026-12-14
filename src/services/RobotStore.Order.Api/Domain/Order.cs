@@ -2,13 +2,15 @@ namespace RobotStore.Order.Api.Domain;
 
 public class Order
 {
-    private readonly List<OrderItem> _items;
+    private readonly List<OrderItem> _items = [];
 
-    public int Id { get; private set; }
+    public int Id { get; init; }
     public int CustomerId { get; private set; }
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
     public OrderStatus Status { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+
+    private Order() { }
 
     public Order(int customerId, IEnumerable<OrderItem> items)
     {
@@ -22,5 +24,6 @@ public class Order
         CustomerId = customerId;
         _items = items.ToList();
         Status = OrderStatus.Pending;
+        CreatedAt = DateTimeOffset.UtcNow;
     }
 }
