@@ -10,12 +10,18 @@ public class PlaceOrderService : IPlaceOrderService
     private readonly IOrderRepository _repository;
     private readonly ICustomerProvider _customerProvider;
     private readonly IProductProvider _productProvider;
+    private readonly ILogger<PlaceOrderService> _logger;
 
-    public PlaceOrderService(IOrderRepository repository, ICustomerProvider customerProvider, IProductProvider productProvider)
+    public PlaceOrderService(
+        IOrderRepository repository,
+        ICustomerProvider customerProvider,
+        IProductProvider productProvider,
+        ILogger<PlaceOrderService> logger)
     {
         _repository = repository;
         _customerProvider = customerProvider;
         _productProvider = productProvider;
+        _logger = logger;
     }    
 
     public async Task<Domain.Order> ExecuteAsync(int customerId, IEnumerable<ProductQuantity> items)
@@ -52,6 +58,7 @@ public class PlaceOrderService : IPlaceOrderService
         var order = new Domain.Order(customerId, orderItems);
 
         var created = await _repository.AddAsync(order);
+        _logger.LogInformation("Order {OrderId} created for customer {CustomerId}", created.Id, customerId);
 
         // Notify inventory    
 
