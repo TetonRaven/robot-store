@@ -1,16 +1,25 @@
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Logs;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Providers;
 using RobotStore.Order.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Logging
 builder.Logging.Configure(options =>
 {
     options.ActivityTrackingOptions =
         ActivityTrackingOptions.TraceId |
         ActivityTrackingOptions.SpanId |
         ActivityTrackingOptions.ParentId;
+});
+
+builder.Logging.AddOpenTelemetry(options =>
+{
+    options.IncludeFormattedMessage = true;
+    options.IncludeScopes = true;
+    options.AddOtlpExporter();
 });
 
 // Add services to the container.

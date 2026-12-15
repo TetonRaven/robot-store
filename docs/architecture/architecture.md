@@ -28,23 +28,52 @@ Preserve meaningful domain boundaries without introducing infrastructure, distri
 
 ```mermaid
 flowchart TD
-    CustomerUI[Customer UI - eCommerce and Portal] --> BFF[Backend for Frontend]
-    BFF --> API[RobotStore.Api - Monolith]
-    BFF --> Order[RobotStore.Order.Api]
-    InternalUI[Internal UI - Product and Photo Management] --> API
-    API --> DB[(Azure SQL Database)]
-    Order --> OrderDB[(Azure SQL Database - Orders)]
-    InternalUI --- Blob[(Azure Blob Storage - Product Photos)]
-    Blob --- Photo[Product Photo Processing Function]
-    Generator[Robot Event Generator - Azure Function] --> Table[(Azure Table Storage)]
-    EventAPI[Robot Event API] --> Table
-    Poller[Robot Event Poller] --> EventAPI
+    subgraph Commerce["Customer Application"]
+        CustomerUI["Customer UI - eCommerce and Portal"]
+        API["RobotStore.Api - API Gateway / Monolith"]
+        Order["RobotStore.Order.Api"]
+        OrderDB[("Azure SQL Database - Orders")]
+
+        CustomerUI --> API
+        API --> Order
+        Order -->|Product lookup| API
+        Order --> OrderDB
+    end
+
+    subgraph Management["Internal Management"]
+        InternalUI["Internal UI - Product and Photo Management"]
+        InternalAPI["Internal Management API"]
+        Blob[("Azure Blob Storage - Product Photos")]
+        Photo["Product Photo Processing Function"]
+
+        InternalUI --> InternalAPI
+        InternalUI --- Blob
+        Blob --- Photo
+    end
+
+    subgraph Events["Robot Event Ingestion"]
+        Poller["Robot Event Poller"]
+        EventAPI["Robot Event API"]
+        Generator["Robot Event Generator - Azure Function"]
+        Table[("Azure Table Storage")]
+
+        Poller --> EventAPI
+        EventAPI --> Table
+        Generator --> Table
+    end
+
+    DB[("Azure SQL Database - Monolith")]
+
+    API --> DB
+    InternalAPI --> DB
     Poller --> DB
+
+    style InternalAPI stroke-dasharray: 5 5
 ```
 
-The customer-facing and internal UIs are separate React and Vue applications, respectively. The customer UI accesses backend capabilities through a Backend for Frontend (BFF). The internal UI supports product and photo management.
+The customer-facing and internal UIs are separate React and Vue applications, respectively. The customer UI accesses backend capabilities through an API Gateway. The internal UI supports product and photo management.
 
-The monolith and Order API are independently deployable ASP.NET Core applications. The monolith retains the Account, Customer, Product Catalog, and Inventory capabilities. Ordering is a separate service with its own Azure SQL database, EF Core context, and migrations.
+The API Gateway monolith and Order API are independently deployable ASP.NET Core applications. The monolith retains the Account, Customer, Product Catalog, and Inventory capabilities. Ordering is a separate service with its own Azure SQL database, EF Core context, and migrations.
 
 Azure Functions support product photo processing and robot event polling. The Robot Event API and Event Generator represent an external monitoring system and are implemented separately from the RobotStore business applications. The generator produces events stored in Azure Table Storage; the poller retrieves events through the Robot Event API and writes them directly to Azure SQL for consumption by the customer portal through the application backend.
 
@@ -129,7 +158,7 @@ Determine transaction boundaries and consistency requirements from actual busine
 ## Deployment and Infrastructure
 
 - Frontends: Azure Static Web Apps.
-- ASP.NET Core APIs and BFF: Azure App Service.
+- ASP.NET Core APIs and API Gateway: Azure App Service.
 - Background processing: Azure Functions.
 - Relational database: Azure SQL Database.
 - Additional storage: Azure Blob Storage and Azure Table Storage.
