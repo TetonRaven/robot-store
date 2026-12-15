@@ -4,6 +4,14 @@ using RobotStore.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.Configure(options =>
+{
+    options.ActivityTrackingOptions =
+        ActivityTrackingOptions.TraceId |
+        ActivityTrackingOptions.SpanId |
+        ActivityTrackingOptions.ParentId;
+});
+
 // Add services to the container.
 
 builder.Services.AddControllers();
