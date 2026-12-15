@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Domain;
@@ -14,13 +15,14 @@ public class PlaceOrderServiceTests
     private readonly Mock<IOrderRepository> _repository = new();
     private readonly Mock<ICustomerProvider> _customerProvider = new();
     private readonly Mock<IProductProvider> _productProvider = new();
+    private readonly Mock<ILogger<PlaceOrderService>> _logger = new();
 
     public PlaceOrderServiceTests()
     {
         _customerProvider
             .Setup(p => p.GetCustomerAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Models.Customer { Id = 42, FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com" });
-        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object);
+        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object, _logger.Object);
     }
 
     [Fact]
@@ -115,6 +117,26 @@ public class PlaceOrderServiceTests
         var result = await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
 
         Assert.Same(persisted, result);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ValidItems_LogsCreatedOrder()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        _logger.Verify(
+            l => l.Log(
+                LogLevel.Information,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Order 7 created for customer 42")),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     private void SetupProducts(params Models.Product[] products)
