@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 using RobotStore.Api.Models;
 using RobotStore.Api.Data;
+using RobotStore.Api.Security;
 
 namespace RobotStore.Api.Controllers;
 
@@ -20,7 +23,10 @@ public class ProductsController : ControllerBase
             ?? throw new InvalidOperationException("ProductImages:BaseUrl is not configured.");
     }
 
+    // The public product catalog is the only anonymous endpoint.
     [HttpGet]
+    [AllowAnonymous]
+    [EnableRateLimiting(AnonymousRateLimiting.PolicyName)]
     public async Task<ActionResult<IEnumerable<Product>>> Get(
         [FromQuery] bool? featured = null,
         [FromQuery] int[]? ids = null)

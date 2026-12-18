@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RobotStore.Api.Clients;
 using RobotStore.Api.Data;
+using RobotStore.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +14,9 @@ builder.Logging.Configure(options =>
 });
 
 // Add services to the container.
+
+var authenticationEnabled = builder.AddApiAuthentication();
+builder.AddAnonymousRateLimiting();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -39,9 +43,14 @@ builder.Services.AddHttpClient<OrderApiClient>(client =>
     var baseUrl = builder.Configuration["OrderApi:BaseUrl"]
         ?? throw new InvalidOperationException("OrderApi:BaseUrl is not configured.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
-});
+}).AddServiceAuthentication(builder, "OrderApi:Scope");
 
 var app = builder.Build();
+
+if (!authenticationEnabled)
+{
+    app.Logger.LogWarning("Authentication is not configured. API endpoints are not protected (Local environment only).");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -52,6 +61,11 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors();
+
+app.UseAuthentication();
+
+// After authentication, so authorized callers can be exempted from anonymous rate limits.
+app.UseRateLimiter();
 
 app.UseAuthorization();
 
