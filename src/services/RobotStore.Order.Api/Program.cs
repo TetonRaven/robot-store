@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Providers;
+using RobotStore.Order.Api.Security;
 using RobotStore.Order.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,8 @@ builder.Logging.Configure(options =>
 });
 
 // Add services to the container.
+
+var authenticationEnabled = builder.AddApiAuthentication();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -37,10 +40,17 @@ void ConfigureRobotStoreApiClient(HttpClient client)
 
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IPlaceOrderService, PlaceOrderService>();
-builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(ConfigureRobotStoreApiClient);
-builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(ConfigureRobotStoreApiClient);
+builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(ConfigureRobotStoreApiClient)
+    .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
+builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(ConfigureRobotStoreApiClient)
+    .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
 
 var app = builder.Build();
+
+if (!authenticationEnabled)
+{
+    app.Logger.LogWarning("Authentication is not configured. API endpoints are not protected (Local environment only).");
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -49,6 +59,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
