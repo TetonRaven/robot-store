@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RobotStore.Api.Clients;
 using RobotStore.Api.Data;
 using RobotStore.Api.Security;
+using RobotStore.Api.Services.Inventory;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +38,8 @@ builder.Services.AddDbContext<RobotStoreContext>(options =>
     }));
 
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IInventoryReservationRepository, InventoryReservationRepository>();
+builder.Services.AddScoped<IReserveInventoryService, ReserveInventoryService>();
 
 builder.Services.AddHttpClient<OrderApiClient>(client =>
 {
