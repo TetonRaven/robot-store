@@ -4,5 +4,5 @@ namespace RobotStore.Api.Services.Inventory;
 
 public interface IReserveInventoryService
 {
-    Task<InventoryReservation> ExecuteAsync(int orderId, IEnumerable<ProductQuantity> products);
+    Task ExecuteAsync(int orderId, IEnumerable<ProductQuantity> products);
 }
