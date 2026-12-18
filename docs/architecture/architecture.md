@@ -72,6 +72,12 @@ These are initial responsibility boundaries, not a complete specification of bus
 - Avoid circular dependencies and unnecessary duplication of business logic. Keep business logic independent of HTTP transport and frontend presentation.
 - The Order API owns its own database. Other capabilities remain on the monolith's shared persistence layer until separately decided.
 
+## API Security
+
+- Both APIs authenticate callers with Microsoft Entra ID bearer tokens and require the `Api.Access` app role on all endpoints by default. Anonymous endpoints are opted in explicitly. Currently only the product catalog is anonymous, and it is rate limited. See [ADR 0002](adr/0002-entra-id-api-authentication.md).
+- Service-to-service HTTP calls authenticate with the calling App Service's managed identity.
+- Customer authentication and account management are not yet defined.
+
 ## Application Architecture
 
 ### Repositories

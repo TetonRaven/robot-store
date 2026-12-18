@@ -46,11 +46,14 @@ public static class ApiAuthentication
                 options.TokenValidationParameters.RoleClaimType = "roles";
             });
 
+        var policy = new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+            .RequireAuthenticatedUser()
+            .RequireRole(AccessRole)
+            .Build();
+            
         builder.Services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
-                .RequireAuthenticatedUser()
-                .RequireRole(AccessRole)
-                .Build());
+            .SetDefaultPolicy(policy)
+            .SetFallbackPolicy(policy);
 
         return true;
     }
