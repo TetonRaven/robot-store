@@ -1,4 +1,4 @@
-namespace RobotStore.Api.Models;
+namespace RobotStore.Api.Domain.Customer;
 
 public class Customer
 {

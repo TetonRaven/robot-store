@@ -1,4 +1,4 @@
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Customer;
 
 namespace RobotStore.Api.Data;
 

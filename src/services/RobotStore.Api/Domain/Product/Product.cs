@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace RobotStore.Api.Models;
+namespace RobotStore.Api.Domain.Product;
 
 public class Product
 {

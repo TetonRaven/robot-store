@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using RobotStore.Api.Data;
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Customer;
 
 namespace RobotStore.Api.Controllers;
 

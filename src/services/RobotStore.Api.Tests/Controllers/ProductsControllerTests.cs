@@ -6,7 +6,7 @@ using Microsoft.Extensions.Configuration;
 
 using RobotStore.Api.Controllers;
 using RobotStore.Api.Data;
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Product;
 
 namespace RobotStore.Api.Tests.Controllers;
 

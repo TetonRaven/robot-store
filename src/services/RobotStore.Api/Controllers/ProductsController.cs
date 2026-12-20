@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Product;
 using RobotStore.Api.Data;
 using RobotStore.Api.Security;
 

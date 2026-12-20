@@ -68,7 +68,7 @@ namespace RobotStore.Api.Migrations
                     b.ToTable("InventoryReservations");
                 });
 
-            modelBuilder.Entity("RobotStore.Api.Models.Customer", b =>
+            modelBuilder.Entity("RobotStore.Api.Domain.Customer.Customer", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -93,7 +93,7 @@ namespace RobotStore.Api.Migrations
                     b.ToTable("Customers");
                 });
 
-            modelBuilder.Entity("RobotStore.Api.Models.Product", b =>
+            modelBuilder.Entity("RobotStore.Api.Domain.Product.Product", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

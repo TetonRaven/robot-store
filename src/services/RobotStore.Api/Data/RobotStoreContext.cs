@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Customer;
 using RobotStore.Api.Domain.Inventory;
+using RobotStore.Api.Domain.Product;
 
 namespace RobotStore.Api.Data;
 
