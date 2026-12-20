@@ -26,4 +26,24 @@ public class Order
         Status = OrderStatus.Pending;
         CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    public void MarkReceived()
+    {
+        EnsurePending(OrderStatus.Received);
+        Status = OrderStatus.Received;
+    }
+
+    public void HoldForInventory()
+    {
+        EnsurePending(OrderStatus.HoldForInventory);
+        Status = OrderStatus.HoldForInventory;
+    }
+
+    private void EnsurePending(OrderStatus target)
+    {
+        if (Status != OrderStatus.Pending)
+        {
+            throw new InvalidOperationException($"Order {Id} cannot change from {Status} to {target}.");
+        }
+    }
 }

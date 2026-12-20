@@ -116,6 +116,21 @@ public class AuthorizationTests
     }
 
     [Fact]
+    public async Task InventoryProvider_CallsRobotStoreApiWithManagedIdentityToken()
+    {
+        using var factory = new OrderApiFactory();
+        factory.RobotStoreApiHandler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+        using var scope = factory.Services.CreateScope();
+
+        await scope.ServiceProvider.GetRequiredService<IInventoryProvider>().ReserveAsync(1, [new Api.Domain.ProductQuantity(1, 1)]);
+
+        var authorization = factory.RobotStoreApiHandler.Request?.Headers.Authorization;
+        Assert.Equal("Bearer", authorization?.Scheme);
+        Assert.Equal("managed-identity-token", authorization?.Parameter);
+        Assert.Equal([OrderApiFactory.RobotStoreApiScope], Assert.Single(factory.Credential.RequestedScopes));
+    }
+
+    [Fact]
     public void Startup_AuthenticationNotConfiguredOutsideLocal_Fails()
     {
         using var factory = new OrderApiFactory("Production", settings: new Dictionary<string, string?>());

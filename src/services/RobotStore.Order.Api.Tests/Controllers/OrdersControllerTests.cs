@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Moq;
 using RobotStore.Order.Api.Controllers;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Domain;
+using RobotStore.Order.Api.Exceptions;
 using RobotStore.Order.Api.Services;
 
 namespace RobotStore.Order.Api.Tests.Controllers;
@@ -13,10 +16,11 @@ public class OrdersControllerTests
     private readonly OrdersController _controller;
     private readonly Mock<IOrderRepository> _repository = new();
     private readonly Mock<IPlaceOrderService> _placeOrderService = new();
+    private readonly Mock<ILogger<OrdersController>> _logger = new();
 
     public OrdersControllerTests()
     {
-        _controller = new OrdersController(_repository.Object, _placeOrderService.Object);
+        _controller = new OrdersController(_repository.Object, _placeOrderService.Object, _logger.Object);
     }
 
     [Fact]
@@ -79,6 +83,8 @@ public class OrdersControllerTests
 
     [Theory]
     [InlineData(OrderStatus.Pending, Models.OrderStatus.Pending)]
+    [InlineData(OrderStatus.Received, Models.OrderStatus.Received)]
+    [InlineData(OrderStatus.HoldForInventory, Models.OrderStatus.HoldForInventory)]
     [InlineData(OrderStatus.Processing, Models.OrderStatus.Processing)]
     [InlineData(OrderStatus.Shipped, Models.OrderStatus.Shipped)]
     [InlineData(OrderStatus.Delivered, Models.OrderStatus.Delivered)]
@@ -144,6 +150,92 @@ public class OrdersControllerTests
 
         var created = Assert.IsType<CreatedAtActionResult>(result.Result);
         Assert.Equal(5, created.RouteValues!["id"]);
+    }
+
+    [Fact]
+    public async Task Create_BusinessValidationFailure_ReturnsBadRequestWithInvalidOrderErrorCode()
+    {
+        _placeOrderService.Setup(s => s.ExecuteAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>()))
+            .ThrowsAsync(new BusinessValidationException("Customer 1 was not found."));
+        var order = new Models.Order
+        {
+            CustomerId = 1,
+            Items = [new Models.OrderItem { ProductId = 1, Quantity = 2 }]
+        };
+
+        var result = await _controller.Create(order);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        var problem = Assert.IsType<ProblemDetails>(badRequest.Value);
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+        Assert.Equal("Customer 1 was not found.", problem.Detail);
+        Assert.Equal("InvalidOrder", problem.Extensions["errorCode"]);
+    }
+
+    public static TheoryData<Exception> DownstreamFailures => new()
+    {
+        new HttpRequestException("Inventory service unavailable"),
+        new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout")
+    };
+
+    [Theory]
+    [MemberData(nameof(DownstreamFailures))]
+    public async Task Create_DownstreamServiceFails_ReturnsBadGatewayWithoutExposingExceptionMessage(Exception failure)
+    {
+        _placeOrderService.Setup(s => s.ExecuteAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>()))
+            .ThrowsAsync(failure);
+        var order = new Models.Order
+        {
+            CustomerId = 1,
+            Items = [new Models.OrderItem { ProductId = 1, Quantity = 2 }]
+        };
+
+        var result = await _controller.Create(order);
+
+        var badGateway = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status502BadGateway, badGateway.StatusCode);
+        var problem = Assert.IsType<ProblemDetails>(badGateway.Value);
+        Assert.Equal(StatusCodes.Status502BadGateway, problem.Status);
+        Assert.Equal("DownstreamServiceFailure", problem.Extensions["errorCode"]);
+        Assert.DoesNotContain(failure.Message, problem.Detail);
+    }
+
+    [Fact]
+    public async Task Create_DownstreamServiceFails_LogsErrorWithException()
+    {
+        var failure = new HttpRequestException("Inventory service unavailable");
+        _placeOrderService.Setup(s => s.ExecuteAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>()))
+            .ThrowsAsync(failure);
+        var order = new Models.Order
+        {
+            CustomerId = 1,
+            Items = [new Models.OrderItem { ProductId = 1, Quantity = 2 }]
+        };
+
+        await _controller.Create(order);
+
+        _logger.Verify(
+            l => l.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("customer 1")),
+                failure,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task Create_UnexpectedException_IsNotHandled()
+    {
+        _placeOrderService.Setup(s => s.ExecuteAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>()))
+            .ThrowsAsync(new InvalidOperationException("Unexpected"));
+        var order = new Models.Order
+        {
+            CustomerId = 1,
+            Items = [new Models.OrderItem { ProductId = 1, Quantity = 2 }]
+        };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _controller.Create(order));
     }
 
     [Fact]
