@@ -6,6 +6,8 @@ namespace RobotStore.Order.Api.Models;
 public enum OrderStatus
 {
     Pending,
+    Received,
+    HoldForInventory,
     Processing,
     Shipped,
     Delivered,

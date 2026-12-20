@@ -67,6 +67,70 @@ public class OrderTests
     }
 
     [Fact]
+    public void MarkReceived_PendingOrder_StatusIsReceived()
+    {
+        var order = new DomainOrder(5, ValidItems);
+
+        order.MarkReceived();
+
+        Assert.Equal(OrderStatus.Received, order.Status);
+    }
+
+    [Fact]
+    public void MarkReceived_OrderOnHoldForInventory_ThrowsInvalidOperationException()
+    {
+        var order = new DomainOrder(5, ValidItems);
+        order.HoldForInventory();
+
+        Assert.Throws<InvalidOperationException>(() => order.MarkReceived());
+
+        Assert.Equal(OrderStatus.HoldForInventory, order.Status);
+    }
+
+    [Fact]
+    public void MarkReceived_OrderAlreadyReceived_ThrowsInvalidOperationException()
+    {
+        var order = new DomainOrder(5, ValidItems);
+        order.MarkReceived();
+
+        Assert.Throws<InvalidOperationException>(() => order.MarkReceived());
+
+        Assert.Equal(OrderStatus.Received, order.Status);
+    }
+
+    [Fact]
+    public void HoldForInventory_PendingOrder_StatusIsHoldForInventory()
+    {
+        var order = new DomainOrder(5, ValidItems);
+
+        order.HoldForInventory();
+
+        Assert.Equal(OrderStatus.HoldForInventory, order.Status);
+    }
+
+    [Fact]
+    public void HoldForInventory_ReceivedOrder_ThrowsInvalidOperationException()
+    {
+        var order = new DomainOrder(5, ValidItems);
+        order.MarkReceived();
+
+        Assert.Throws<InvalidOperationException>(() => order.HoldForInventory());
+
+        Assert.Equal(OrderStatus.Received, order.Status);
+    }
+
+    [Fact]
+    public void HoldForInventory_OrderAlreadyOnHold_ThrowsInvalidOperationException()
+    {
+        var order = new DomainOrder(5, ValidItems);
+        order.HoldForInventory();
+
+        Assert.Throws<InvalidOperationException>(() => order.HoldForInventory());
+
+        Assert.Equal(OrderStatus.HoldForInventory, order.Status);
+    }
+
+    [Fact]
     public void Constructor_ItemsSourceModifiedAfterConstruction_OrderItemsUnchanged()
     {
         var source = new List<OrderItem> { new(1, 1, 1m) };
