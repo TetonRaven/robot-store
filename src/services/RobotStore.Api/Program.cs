@@ -38,6 +38,7 @@ builder.Services.AddDbContext<RobotStoreContext>(options =>
     }));
 
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IInventoryReservationRepository, InventoryReservationRepository>();
 builder.Services.AddScoped<IReserveInventoryService, ReserveInventoryService>();
 

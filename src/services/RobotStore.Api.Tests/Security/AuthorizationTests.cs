@@ -2,7 +2,8 @@ using System.Net;
 using System.Text;
 using Moq;
 
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Customer;
+using RobotStore.Api.Domain.Product;
 
 namespace RobotStore.Api.Tests.Security;
 

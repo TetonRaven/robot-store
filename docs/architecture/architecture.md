@@ -28,21 +28,50 @@ Preserve meaningful domain boundaries without introducing infrastructure, distri
 
 ```mermaid
 flowchart TD
-    CustomerUI[Customer UI - eCommerce and Portal] --> BFF[Backend for Frontend]
-    BFF --> API[RobotStore.Api - Monolith]
-    BFF --> Order[RobotStore.Order.Api]
-    InternalUI[Internal UI - Product and Photo Management] --> API
-    API --> DB[(Azure SQL Database)]
-    Order --> OrderDB[(Azure SQL Database - Orders)]
-    InternalUI --- Blob[(Azure Blob Storage - Product Photos)]
-    Blob --- Photo[Product Photo Processing Function]
-    Generator[Robot Event Generator - Azure Function] --> Table[(Azure Table Storage)]
-    EventAPI[Robot Event API] --> Table
-    Poller[Robot Event Poller] --> EventAPI
+    subgraph Commerce["Customer Application"]
+        CustomerUI["Customer UI - eCommerce and Portal"]
+        API["RobotStore.Api - API Gateway / Monolith"]
+        Order["RobotStore.Order.Api"]
+        OrderDB[("Azure SQL Database - Orders")]
+
+        CustomerUI --> API
+        API --> Order
+        Order -->|Product lookup| API
+        Order --> OrderDB
+    end
+
+    subgraph Management["Internal Management"]
+        InternalUI["Internal UI - Product and Photo Management"]
+        InternalAPI["Internal Management API"]
+        Blob[("Azure Blob Storage - Product Photos")]
+        Photo["Product Photo Processing Function"]
+
+        InternalUI --> InternalAPI
+        InternalUI --- Blob
+        Blob --- Photo
+    end
+
+    subgraph Events["Robot Event Ingestion"]
+        Poller["Robot Event Poller"]
+        EventAPI["Robot Event API"]
+        Generator["Robot Event Generator - Azure Function"]
+        Table[("Azure Table Storage")]
+
+        Poller --> EventAPI
+        EventAPI --> Table
+        Generator --> Table
+    end
+
+    DB[("Azure SQL Database - Monolith")]
+
+    API --> DB
+    InternalAPI --> DB
     Poller --> DB
+
+    style InternalAPI stroke-dasharray: 5 5
 ```
 
-The customer-facing and internal UIs are separate React and Vue applications, respectively. The customer UI accesses backend capabilities through a Backend for Frontend (BFF). The internal UI supports product and photo management.
+The customer-facing and internal UIs are separate React and Vue applications, respectively. The customer UI accesses backend capabilities through an API Gateway. The internal UI supports product and photo management.
 
 The monolith and Order API are independently deployable ASP.NET Core applications. The monolith retains the Account, Customer, Product Catalog, and Inventory capabilities. Ordering is a separate service with its own Azure SQL database, EF Core context, and migrations.
 
@@ -74,7 +103,7 @@ These are initial responsibility boundaries, not a complete specification of bus
 
 ## API Security
 
-- Both APIs authenticate callers with Microsoft Entra ID bearer tokens and require the `Api.Access` app role on all endpoints by default. Anonymous endpoints are opted in explicitly. Currently only the product catalog is anonymous, and it is rate limited. See [ADR 0002](adr/0002-entra-id-api-authentication.md).
+- Both APIs authenticate callers with Microsoft Entra ID bearer tokens and require the `Api.Access` app role on all endpoints by default. Anonymous endpoints are opted in explicitly. Currently only the product catalog is anonymous, and it is rate limited. See [ADR 0003](adr/0003-entra-id-api-authentication.md).
 - Service-to-service HTTP calls authenticate with the calling App Service's managed identity.
 - Customer authentication and account management are not yet defined.
 
@@ -85,7 +114,6 @@ These are initial responsibility boundaries, not a complete specification of bus
 - Repositories are specific to domain entities or aggregates (e.g., `CustomerRepository`, `OrderRepository`).
 - Repositories encapsulate persistence, query construction, and interaction with the underlying data store.
 - Repositories encapsulate persistence operations and queries that have meaningful domain or application responsibilities.
-- Controllers may query the data context directly for straightforward read operations that serve API-specific retrieval and representation requirements. Do not introduce repository methods or query abstractions solely to conceal the use of the underlying data access framework.
 - Persistence of domain aggregates and retrieval for domain operations should generally be encapsulated within domain-specific repositories.
 
 ### Controllers

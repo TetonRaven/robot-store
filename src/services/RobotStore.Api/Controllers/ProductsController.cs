@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
 
-using RobotStore.Api.Models;
 using RobotStore.Api.Data;
+using RobotStore.Api.Domain.Product;
 using RobotStore.Api.Security;
 
 namespace RobotStore.Api.Controllers;
@@ -13,12 +12,12 @@ namespace RobotStore.Api.Controllers;
 [Route("[controller]")]
 public class ProductsController : ControllerBase
 {
-    private readonly RobotStoreContext _context;
+    private readonly IProductRepository _repository;
     private readonly string _imageBaseUrl;
 
-    public ProductsController(RobotStoreContext context, IConfiguration configuration)
+    public ProductsController(IProductRepository repository, IConfiguration configuration)
     {
-        _context = context;
+        _repository = repository;
         _imageBaseUrl = configuration["ProductImages:BaseUrl"]?.TrimEnd('/')
             ?? throw new InvalidOperationException("ProductImages:BaseUrl is not configured.");
     }
@@ -31,20 +30,7 @@ public class ProductsController : ControllerBase
         [FromQuery] bool? featured = null,
         [FromQuery] int[]? ids = null)
     {
-        var query = _context.Products.AsNoTracking();
-
-        if (featured.HasValue)
-        {
-            query = query.Where(p => p.IsFeatured == featured.Value);
-        }
-
-        // Omitting ids (or passing none) returns all products; unknown ids are ignored.
-        if (ids is { Length: > 0 })
-        {
-            query = query.Where(p => ids.Contains(p.Id));
-        }
-
-        var products = await query.ToArrayAsync();
+        var products = await _repository.GetAsync(featured, ids);
 
         foreach (var product in products)
         {

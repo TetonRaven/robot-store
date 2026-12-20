@@ -1,6 +1,6 @@
 using System.Net;
 
-using RobotStore.Api.Models;
+using RobotStore.Api.Domain.Product;
 
 namespace RobotStore.Api.Tests.Security;
 
