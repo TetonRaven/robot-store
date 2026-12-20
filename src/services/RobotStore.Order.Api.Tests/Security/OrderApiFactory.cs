@@ -73,6 +73,8 @@ internal sealed class OrderApiFactory : WebApplicationFactory<Program>
                 .ConfigurePrimaryHttpMessageHandler(() => RobotStoreApiHandler);
             services.AddHttpClient<IProductProvider, ExternalProductProvider>()
                 .ConfigurePrimaryHttpMessageHandler(() => RobotStoreApiHandler);
+            services.AddHttpClient<IInventoryProvider, ExternalInventoryProvider>()
+                .ConfigurePrimaryHttpMessageHandler(() => RobotStoreApiHandler);
         });
     }
 }

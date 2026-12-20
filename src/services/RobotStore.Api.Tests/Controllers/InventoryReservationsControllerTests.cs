@@ -69,6 +69,7 @@ public class InventoryReservationsControllerTests
         Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
         Assert.Equal(7, problem.Extensions["productId"]);
         Assert.Equal(2, problem.Extensions["requestedQuantity"]);
+        Assert.Equal("InsufficientInventory", problem.Extensions["errorCode"]);
     }
 
     [Fact]
@@ -89,6 +90,7 @@ public class InventoryReservationsControllerTests
         var conflict = Assert.IsType<ConflictObjectResult>(result);
         var problem = Assert.IsType<ProblemDetails>(conflict.Value);
         Assert.Equal(StatusCodes.Status409Conflict, problem.Status);
+        Assert.Equal("InventoryReservationAlreadyExists", problem.Extensions["errorCode"]);
     }
 
     [Fact]
@@ -109,6 +111,7 @@ public class InventoryReservationsControllerTests
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
         var problem = Assert.IsType<ProblemDetails>(badRequest.Value);
         Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+        Assert.Equal("InvalidInventoryReservation", problem.Extensions["errorCode"]);
     }
 
     [Fact]
@@ -126,6 +129,9 @@ public class InventoryReservationsControllerTests
 
         var result = await _controller.Reserve(request);
 
-        Assert.IsType<BadRequestObjectResult>(result);
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var problem = Assert.IsType<ProblemDetails>(badRequest.Value);
+        Assert.Equal(StatusCodes.Status400BadRequest, problem.Status);
+        Assert.Equal("InvalidInventoryReservation", problem.Extensions["errorCode"]);
     }
 }

@@ -15,6 +15,7 @@ public class PlaceOrderServiceTests
     private readonly Mock<IOrderRepository> _repository = new();
     private readonly Mock<ICustomerProvider> _customerProvider = new();
     private readonly Mock<IProductProvider> _productProvider = new();
+    private readonly Mock<IInventoryProvider> _inventoryProvider = new();
     private readonly Mock<ILogger<PlaceOrderService>> _logger = new();
 
     public PlaceOrderServiceTests()
@@ -22,7 +23,7 @@ public class PlaceOrderServiceTests
         _customerProvider
             .Setup(p => p.GetCustomerAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Models.Customer { Id = 42, FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com" });
-        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object, _logger.Object);
+        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object, _inventoryProvider.Object, _logger.Object);
     }
 
     [Fact]
@@ -134,6 +135,168 @@ public class PlaceOrderServiceTests
                 LogLevel.Information,
                 It.IsAny<EventId>(),
                 It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains("Order 7 created for customer 42")),
+                null,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ValidItems_ReservesInventoryAfterOrderIsPersistedAndPersistsAgainAfterReservation()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        var calls = new List<string>();
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .Callback(() => calls.Add("add"))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .Callback(() => calls.Add("reserve"))
+            .ReturnsAsync(true);
+        _repository
+            .Setup(r => r.UpdateAsync(It.IsAny<DomainOrder>()))
+            .Callback(() => calls.Add("update"))
+            .Returns(Task.CompletedTask);
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        Assert.Equal(["add", "reserve", "update"], calls);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_DuplicateProductLines_ReservesMergedQuantitiesForPersistedOrderId()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m }, new Models.Product { Id = 2, Name = "Arm", Price = 4.5m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync((DomainOrder o) => new DomainOrder(42, o.Items) { Id = 7 });
+        int? reservedOrderId = null;
+        List<ProductQuantity>? reservedProducts = null;
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .Callback<int, IEnumerable<ProductQuantity>, CancellationToken>((id, products, _) =>
+            {
+                reservedOrderId = id;
+                reservedProducts = products.ToList();
+            })
+            .ReturnsAsync(true);
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2), new ProductQuantity(2, 1), new ProductQuantity(1, 3)]);
+
+        Assert.Equal(7, reservedOrderId);
+        Assert.NotNull(reservedProducts);
+        Assert.Equal(2, reservedProducts.Count);
+        Assert.Contains(reservedProducts, p => p.ProductId == 1 && p.Quantity == 5);
+        Assert.Contains(reservedProducts, p => p.ProductId == 2 && p.Quantity == 1);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_InventoryReserved_OrderIsReceivedAndPersisted()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        var persisted = new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 };
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(persisted);
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(7, It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        OrderStatus? statusWhenUpdated = null;
+        _repository
+            .Setup(r => r.UpdateAsync(persisted))
+            .Callback<DomainOrder>(o => statusWhenUpdated = o.Status)
+            .Returns(Task.CompletedTask);
+
+        var result = await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        Assert.Same(persisted, result);
+        Assert.Equal(OrderStatus.Received, result.Status);
+        Assert.Equal(OrderStatus.Received, statusWhenUpdated);
+        _repository.Verify(r => r.UpdateAsync(persisted), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_InsufficientInventory_OrderIsHeldForInventoryAndPersisted()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        var persisted = new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 };
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(persisted);
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(7, It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        OrderStatus? statusWhenUpdated = null;
+        _repository
+            .Setup(r => r.UpdateAsync(persisted))
+            .Callback<DomainOrder>(o => statusWhenUpdated = o.Status)
+            .Returns(Task.CompletedTask);
+
+        var result = await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        Assert.Same(persisted, result);
+        Assert.Equal(OrderStatus.HoldForInventory, result.Status);
+        Assert.Equal(OrderStatus.HoldForInventory, statusWhenUpdated);
+        _repository.Verify(r => r.UpdateAsync(persisted), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_InventoryServiceFails_ThrowsAndLeavesOrderPending()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        var persisted = new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 };
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(persisted);
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(It.IsAny<int>(), It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Inventory unavailable"));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]));
+
+        Assert.Equal(OrderStatus.Pending, persisted.Status);
+        _repository.Verify(r => r.UpdateAsync(It.IsAny<DomainOrder>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_InventoryReserved_LogsReceivedOrder()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(7, It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        VerifyInformationLogged("Order 7 received");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_InsufficientInventory_LogsHeldOrder()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(7, It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        VerifyInformationLogged("Order 7 held for inventory");
+    }
+
+    private void VerifyInformationLogged(string message)
+    {
+        _logger.Verify(
+            l => l.Log(
+                LogLevel.Information,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains(message)),
                 null,
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
             Times.Once);

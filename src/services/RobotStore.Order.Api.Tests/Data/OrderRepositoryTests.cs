@@ -29,6 +29,35 @@ public class OrderRepositoryTests
     }
 
     [Fact]
+    public async Task UpdateAsync_OrderTrackedByRepository_PersistsStatus()
+    {
+        var repository = CreateRepository();
+        var order = await repository.AddAsync(new Api.Domain.Order(1, [new Api.Domain.OrderItem(1, 2, 10m)]));
+        order.MarkReceived();
+
+        await repository.UpdateAsync(order);
+
+        var persisted = await CreateRepository().GetByIdAsync(order.Id);
+        Assert.NotNull(persisted);
+        Assert.Equal(Api.Domain.OrderStatus.Received, persisted.Status);
+        Assert.Single(persisted.Items);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_OrderNotTrackedByRepository_PersistsStatus()
+    {
+        var order = await CreateRepository().AddAsync(new Api.Domain.Order(1, [new Api.Domain.OrderItem(1, 2, 10m)]));
+        order.HoldForInventory();
+
+        await CreateRepository().UpdateAsync(order);
+
+        var persisted = await CreateRepository().GetByIdAsync(order.Id);
+        Assert.NotNull(persisted);
+        Assert.Equal(Api.Domain.OrderStatus.HoldForInventory, persisted.Status);
+        Assert.Single(persisted.Items);
+    }
+
+    [Fact]
     public async Task DeleteAsync_OrderExists_RemovesOrderAndItems()
     {
         var added = await CreateRepository().AddAsync(new Api.Domain.Order(1, [new Api.Domain.OrderItem(1, 1, 1m)]));

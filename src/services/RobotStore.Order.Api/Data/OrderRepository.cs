@@ -36,6 +36,12 @@ public class OrderRepository : IOrderRepository
         return order;
     }
 
+    public async Task UpdateAsync(Domain.Order order)
+    {
+        _context.Orders.Update(order);
+        await _context.SaveChangesAsync();
+    }
+
     public async Task<bool> DeleteAsync(int id)
     {
         var existing = await _context.Orders

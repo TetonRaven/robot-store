@@ -44,6 +44,8 @@ builder.Services.AddHttpClient<ICustomerProvider, ExternalCustomerProvider>(Conf
     .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
 builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(ConfigureRobotStoreApiClient)
     .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
+builder.Services.AddHttpClient<IInventoryProvider, ExternalInventoryProvider>(ConfigureRobotStoreApiClient)
+    .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
 
 var app = builder.Build();
 
