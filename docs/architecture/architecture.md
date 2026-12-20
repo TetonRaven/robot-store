@@ -2,9 +2,9 @@
 
 ## Status
 
-This document describes the agreed starting architecture, not an implemented or deployed system. The starting point represents an existing enterprise application undergoing incremental modernization: Ordering has already been extracted from the monolith into an independently deployable API, while the relational persistence layer remains shared for the remaining monolith capabilities. Ordering has since been given its own database (see [ADR 0001](adr/0001-separate-order-database.md)).
+This document describes the current architecture of RobotStore, reflecting an enterprise application undergoing incremental development and modernization. Ordering has been extracted from the monolith into an independently deployable API with its own database (see [ADR 0001](adr/0001-separate-order-database.md)). The remaining monolith capabilities continue to share a relational persistence layer.
 
-This is the baseline architecture, not a prescribed target architecture. Details will evolve as requirements are established and the application is built.
+The architecture is evolutionary rather than a prescribed target state. It will continue to adapt as business requirements, operational demands, and system capabilities evolve.
 
 ## Architectural Philosophy
 
