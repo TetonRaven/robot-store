@@ -15,7 +15,7 @@ BEGIN TRY
     INSERT INTO #SeedProducts ([Id], [Name], [Price], [ImageFileName], [IsFeatured])
     VALUES
         (1, N'Scout Mini', 149.99, 'scout-mini.jpg', 1),
-        (2, N'Rover Explorer', 349.99, 'rover-exloper.jpg', 1),
+        (2, N'Rover Explorer', 349.99, 'rover-explorer.jpg', 1),
         (3, N'Atlas Industrial Arm', 2499.00, 'atlas-industrial-arm.jpg', 0),
         (4, N'Nimbus Drone', 599.00, 'nimbus-drone.jpg', 1),
         (5, N'Milo Home Assistant', 899.00, 'milo-home-assistant.jpg', 1),
