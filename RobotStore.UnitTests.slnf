@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "RobotStore.slnx",
+    "projects": [
+      "src/services/RobotStore.Api.Tests/RobotStore.Api.Tests.csproj",
+      "src/services/RobotStore.Order.Api.Tests/RobotStore.Order.Api.Tests.csproj"
+    ]
+  }
+}

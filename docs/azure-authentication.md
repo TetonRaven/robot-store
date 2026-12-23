@@ -38,7 +38,7 @@ Holding a valid token is not enough to call protected endpoints. Each identity m
 | Identity | Assign `Api.Access` on | Why |
 | --- | --- | --- |
 | Order API managed identity | RobotStore API app registration | `ExternalCustomerProvider` (`GET /customers/{id}`) and `ExternalProductProvider` (`GET /products`, which also exempts it from anonymous rate limits) |
-| RobotStore API managed identity | Order API app registration | `OrderApiClient` (`POST /orders`) |
+| RobotStore API managed identity | Order API app registration | `OrderApiClient` (`POST /orders`, `GET /orders/{id}`) |
 | Authorized developers (preferably an Entra group) | Either or both, as needed per environment | Diagnostics and testing |
 
 Users and groups: Enterprise applications → (API) → Users and groups → Add user/group → role `API access`. Assigning groups requires Entra ID P1 or higher.

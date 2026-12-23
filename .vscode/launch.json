@@ -1,0 +1,88 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C#: Launch Startup Project",
+            "type": "dotnet",
+            "request": "launch",
+            "__csdevkitLaunchStartupProject": true
+        },
+        {
+            "name": "C#: RobotStore.Api [Default Configuration]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Api/RobotStore.Api.csproj"
+        },
+        {
+            "name": "C#: RobotStore.Api [http]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Api/RobotStore.Api.csproj",
+            "launchProfileName": "http",
+            "launchConfigurationId": "http"
+        },
+        {
+            "name": "C#: RobotStore.Api [https]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Api/RobotStore.Api.csproj",
+            "launchProfileName": "https",
+            "launchConfigurationId": "https"
+        },
+        {
+            "name": "C#: RobotStore.Order.Api [Default Configuration]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Order.Api/RobotStore.Order.Api.csproj"
+        },
+        {
+            "name": "C#: RobotStore.Order.Api [http]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Order.Api/RobotStore.Order.Api.csproj",
+            "launchProfileName": "http",
+            "launchConfigurationId": "http"
+        },
+        {
+            "name": "C#: RobotStore.Order.Api [https]",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Order.Api/RobotStore.Order.Api.csproj",
+            "launchProfileName": "https",
+            "launchConfigurationId": "https"
+        },
+        {
+            "name": "C#: RobotStore.SystemTests",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/tests/RobotStore.SystemTests/RobotStore.SystemTests.csproj",
+            "launchProfileName": "RobotStore.SystemTests",
+            "launchConfigurationId": "RobotStore.SystemTests"
+        },
+        {
+            "name": "C#: RobotStore.Api.Tests",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Api.Tests/RobotStore.Api.Tests.csproj",
+            "launchProfileName": "RobotStore.Api.Tests",
+            "launchConfigurationId": "RobotStore.Api.Tests"
+        },
+        {
+            "name": "C#: RobotStore.Order.Api.Tests",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/src/services/RobotStore.Order.Api.Tests/RobotStore.Order.Api.Tests.csproj",
+            "launchProfileName": "RobotStore.Order.Api.Tests",
+            "launchConfigurationId": "RobotStore.Order.Api.Tests"
+        },
+        {
+            "name": "C#: Debug Active File",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${file}"
+        }
+    ]
+}

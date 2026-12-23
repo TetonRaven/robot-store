@@ -49,7 +49,12 @@ builder.Services.AddHttpClient<OrderApiClient>(client =>
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
 }).AddServiceAuthentication(builder, "OrderApi:Scope");
 
+
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
+
+app.MapHealthChecks("/health").AllowAnonymous();
 
 if (!authenticationEnabled)
 {
