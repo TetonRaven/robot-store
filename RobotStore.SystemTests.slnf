@@ -1,0 +1,8 @@
+{
+  "solution": {
+    "path": "RobotStore.slnx",
+    "projects": [
+      "tests/RobotStore.SystemTests/RobotStore.SystemTests.csproj"
+    ]
+  }
+}

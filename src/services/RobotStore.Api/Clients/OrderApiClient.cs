@@ -13,4 +13,9 @@ public class OrderApiClient
     {
         return _httpClient.PostAsync("orders", content, cancellationToken);
     }
+
+    public Task<HttpResponseMessage> GetOrderAsync(int id, CancellationToken cancellationToken)
+    {
+        return _httpClient.GetAsync($"orders/{id}", cancellationToken);
+    }
 }

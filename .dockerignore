@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.idea
+
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+
+**/.env
+**/.env.*
+**/*.user
+
+**/appsettings.Local.json

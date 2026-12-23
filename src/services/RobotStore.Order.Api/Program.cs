@@ -47,7 +47,11 @@ builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(Config
 builder.Services.AddHttpClient<IInventoryProvider, ExternalInventoryProvider>(ConfigureRobotStoreApiClient)
     .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
 
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
+
+app.MapHealthChecks("/health").AllowAnonymous();
 
 if (!authenticationEnabled)
 {

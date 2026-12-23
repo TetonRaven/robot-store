@@ -20,6 +20,7 @@ public class AuthorizationTests
     [Theory]
     [InlineData("GET", "/api/customers")]
     [InlineData("GET", "/api/customers/7")]
+    [InlineData("GET", "/api/orders/5")]
     [InlineData("POST", "/api/orders")]
     public async Task ProtectedEndpoint_MissingToken_ReturnsUnauthorized(string method, string path)
     {
