@@ -89,7 +89,6 @@ public class OrdersController : ControllerBase
         {
             _logger.LogError(ex, "Placing an order for customer {CustomerId} failed because a downstream service failed.", order.CustomerId);
 
-            // The exception message can expose internal service details, so it is logged but not returned.
             var problem = new ProblemDetails
             {
                 Status = StatusCodes.Status502BadGateway,

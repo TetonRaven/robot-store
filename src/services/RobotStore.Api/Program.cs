@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Resources;
 using RobotStore.Api.Clients;
 using RobotStore.Api.Data;
 using RobotStore.Api.Security;
@@ -12,6 +15,28 @@ builder.Logging.Configure(options =>
         ActivityTrackingOptions.TraceId |
         ActivityTrackingOptions.SpanId |
         ActivityTrackingOptions.ParentId;
+});
+
+var otel = builder.Configuration.GetSection("OpenTelemetry");
+builder.Logging.AddOpenTelemetry(options =>
+{
+    options.IncludeFormattedMessage = true;
+    options.IncludeScopes = true;
+
+    options.SetResourceBuilder(
+        ResourceBuilder.CreateDefault()
+            .AddService(otel["ServiceName"]!)
+            .AddAttributes(new Dictionary<string, object>
+            {
+                ["deployment.environment.name"] = builder.Environment.EnvironmentName
+            }));
+
+    options.AddOtlpExporter(exporter =>
+    {
+        exporter.Endpoint = new Uri(otel["Endpoint"]!);
+        exporter.Headers = otel["Headers"];
+        exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
+    });
 });
 
 // Add services to the container.
