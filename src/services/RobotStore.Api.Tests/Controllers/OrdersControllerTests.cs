@@ -2,7 +2,9 @@ using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
+using Moq;
 
 using RobotStore.Api.Clients;
 using RobotStore.Api.Controllers;
@@ -13,17 +15,31 @@ public class OrdersControllerTests
 {
     private const string OrderJson = """{"customerId":1,"items":[{"productId":1,"quantity":2,"unitPrice":10}]}""";
 
-    private static OrdersController CreateController(HttpMessageHandler handler, string body = OrderJson)
+    private readonly Mock<ILogger<OrdersController>> _logger = new();
+
+    private OrdersController CreateController(HttpMessageHandler handler, string body = OrderJson)
     {
         var client = new OrderApiClient(new HttpClient(handler) { BaseAddress = new Uri("http://order.test/api/") });
         var httpContext = new DefaultHttpContext();
         httpContext.Request.ContentType = "application/json";
         httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
 
-        return new OrdersController(client)
+        return new OrdersController(client, _logger.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
+    }
+
+    private void VerifyLogged(LogLevel level)
+    {
+        _logger.Verify(
+            l => l.Log(
+                level,
+                It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((_, _) => true),
+                It.IsAny<Exception>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     [Fact]
@@ -38,6 +54,7 @@ public class OrdersControllerTests
         Assert.Equal(HttpMethod.Post, handler.Request!.Method);
         Assert.Equal("http://order.test/api/orders", handler.Request.RequestUri!.ToString());
         Assert.Equal(orderJson, handler.RequestBody);
+        VerifyLogged(LogLevel.Information);
     }
 
     [Fact]
@@ -167,6 +184,7 @@ public class OrdersControllerTests
 
         var status = Assert.IsType<StatusCodeResult>(result);
         Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
+        VerifyLogged(LogLevel.Error);
     }
 
     [Fact]
@@ -178,6 +196,7 @@ public class OrdersControllerTests
 
         Assert.Equal(HttpMethod.Get, handler.Request!.Method);
         Assert.Equal("http://order.test/api/orders/5", handler.Request.RequestUri!.ToString());
+        VerifyLogged(LogLevel.Information);
     }
 
     [Fact]
@@ -222,6 +241,7 @@ public class OrdersControllerTests
 
         var status = Assert.IsType<StatusCodeResult>(result);
         Assert.Equal(StatusCodes.Status502BadGateway, status.StatusCode);
+        VerifyLogged(LogLevel.Error);
     }
 
     private sealed class StubHandler : HttpMessageHandler
