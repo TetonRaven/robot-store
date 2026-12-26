@@ -28,7 +28,7 @@ builder.Logging.AddOpenTelemetry(options =>
             .AddService(otel["ServiceName"]!)
             .AddAttributes(new Dictionary<string, object>
             {
-                ["deployment.environment.name"] = builder.Environment.EnvironmentName
+                ["deployment_environment_name"] = builder.Environment.EnvironmentName
             }));
 
     options.AddOtlpExporter(exporter =>
