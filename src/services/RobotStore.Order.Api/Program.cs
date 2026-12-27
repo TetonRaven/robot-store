@@ -25,7 +25,7 @@ builder.Logging.AddOpenTelemetry(options =>
 
     options.SetResourceBuilder(
         ResourceBuilder.CreateDefault()
-            .AddService(otel["ServiceName"]!)
+            .AddService(otel["ServiceName"] ?? builder.Environment.ApplicationName)
             .AddAttributes(new Dictionary<string, object>
             {
                 ["deployment_environment_name"] = builder.Environment.EnvironmentName
