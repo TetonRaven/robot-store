@@ -18,26 +18,30 @@ builder.Logging.Configure(options =>
 });
 
 var otel = builder.Configuration.GetSection("OpenTelemetry");
-builder.Logging.AddOpenTelemetry(options =>
+// TODO: Added null check to make CI build migrations happy. Investigate IDesignTimeDbContextFactory as alternative.
+if (otel["ServiceName"] != null)
 {
-    options.IncludeFormattedMessage = true;
-    options.IncludeScopes = true;
-
-    options.SetResourceBuilder(
-        ResourceBuilder.CreateDefault()
-            .AddService(otel["ServiceName"] ?? builder.Environment.ApplicationName)
-            .AddAttributes(new Dictionary<string, object>
-            {
-                ["deployment_environment_name"] = builder.Environment.EnvironmentName
-            }));
-
-    options.AddOtlpExporter(exporter =>
+    builder.Logging.AddOpenTelemetry(options =>
     {
-        exporter.Endpoint = new Uri(otel["Endpoint"]!);
-        exporter.Headers = otel["Headers"];
-        exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
+        options.IncludeFormattedMessage = true;
+        options.IncludeScopes = true;
+
+        options.SetResourceBuilder(
+            ResourceBuilder.CreateDefault()
+                .AddService(otel["ServiceName"])
+                .AddAttributes(new Dictionary<string, object>
+                {
+                    ["deployment_environment_name"] = builder.Environment.EnvironmentName
+                }));
+
+        options.AddOtlpExporter(exporter =>
+        {
+            exporter.Endpoint = new Uri(otel["Endpoint"]!);
+            exporter.Headers = otel["Headers"];
+            exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
+        });
     });
-});
+}
 
 // Add services to the container.
 
