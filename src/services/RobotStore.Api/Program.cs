@@ -63,6 +63,7 @@ if (otel["ServiceName"] != null)
             .SetResourceBuilder(CreateResourceBuilder())
             .AddAspNetCoreInstrumentation()
             .AddHttpClientInstrumentation()
+            .AddSqlClientInstrumentation()
             .AddMeter("System.Runtime")
             .AddMeter("RobotStore.Orders")
             .AddOtlpExporter("metrics", exporter =>
