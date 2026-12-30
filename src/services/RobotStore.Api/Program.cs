@@ -6,6 +6,7 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using RobotStore.Api.Clients;
 using RobotStore.Api.Data;
+using RobotStore.Api.Metrics;
 using RobotStore.Api.Security;
 using RobotStore.Api.Services.Inventory;
 
@@ -107,6 +108,7 @@ builder.Services.AddHttpClient<OrderApiClient>(client =>
         ?? throw new InvalidOperationException("OrderApi:BaseUrl is not configured.");
     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
 }).AddServiceAuthentication(builder, "OrderApi:Scope");
+builder.Services.AddSingleton<OrderMetrics>();
 
 
 builder.Services.AddHealthChecks();

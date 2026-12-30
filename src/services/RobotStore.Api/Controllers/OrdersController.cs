@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 
 using RobotStore.Api.Clients;
+using RobotStore.Api.Metrics;
 
 namespace RobotStore.Api.Controllers;
 
@@ -20,11 +21,13 @@ public class OrdersController : ControllerBase
 
     private readonly OrderApiClient _orderApi;
     private readonly ILogger<OrdersController> _logger;
+    private readonly OrderMetrics _orderMetrics;
 
-    public OrdersController(OrderApiClient orderApi, ILogger<OrdersController> logger)
+    public OrdersController(OrderApiClient orderApi, ILogger<OrdersController> logger, OrderMetrics orderMetrics)
     {
         _orderApi = orderApi;
         _logger = logger;
+        _orderMetrics = orderMetrics;
     }
 
     // Passthrough: the Order API owns the order contract and validation, so the
@@ -33,6 +36,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Received order creation request; relaying it to the Order API.");
+        _orderMetrics.OrderRequested();
 
         using var content = new StreamContent(Request.Body);
         content.Headers.ContentType = MediaTypeHeaderValue.TryParse(Request.ContentType, out var contentType)

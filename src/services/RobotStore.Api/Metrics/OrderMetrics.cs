@@ -1,6 +1,6 @@
 using System.Diagnostics.Metrics;
 
-namespace RobotStore.Order.Api.Metrics;
+namespace RobotStore.Api.Metrics;
 
 public class OrderMetrics
 {

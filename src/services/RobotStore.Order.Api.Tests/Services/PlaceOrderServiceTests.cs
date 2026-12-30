@@ -1,15 +1,19 @@
+using System.Diagnostics.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
 using Moq;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Domain;
 using RobotStore.Order.Api.Exceptions;
+using RobotStore.Order.Api.Metrics;
 using RobotStore.Order.Api.Providers;
 using RobotStore.Order.Api.Services;
 using DomainOrder = RobotStore.Order.Api.Domain.Order;
 
 namespace RobotStore.Order.Api.Tests.Services;
 
-public class PlaceOrderServiceTests
+public class PlaceOrderServiceTests : IDisposable
 {
     private readonly PlaceOrderService _service;
     private readonly Mock<IOrderRepository> _repository = new();
@@ -17,14 +21,19 @@ public class PlaceOrderServiceTests
     private readonly Mock<IProductProvider> _productProvider = new();
     private readonly Mock<IInventoryProvider> _inventoryProvider = new();
     private readonly Mock<ILogger<PlaceOrderService>> _logger = new();
+    private readonly ServiceProvider _metricsServices = new ServiceCollection().AddMetrics().BuildServiceProvider();
+    private readonly IMeterFactory _meterFactory;
 
     public PlaceOrderServiceTests()
     {
+        _meterFactory = _metricsServices.GetRequiredService<IMeterFactory>();
         _customerProvider
             .Setup(p => p.GetCustomerAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Models.Customer { Id = 42, FirstName = "Ada", LastName = "Lovelace", Email = "ada@example.com" });
-        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object, _inventoryProvider.Object, _logger.Object);
+        _service = new PlaceOrderService(_repository.Object, _customerProvider.Object, _productProvider.Object, _inventoryProvider.Object, _logger.Object, new OrderMetrics(_meterFactory));
     }
+
+    public void Dispose() => _metricsServices.Dispose();
 
     [Fact]
     public async Task ExecuteAsync_NoItems_ThrowsBusinessValidationException()
@@ -288,6 +297,50 @@ public class PlaceOrderServiceTests
         await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
 
         VerifyInformationLogged("Order 7 held for inventory");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExecuteAsync_OrderPlaced_RecordsInventoryOutcomeOnceAfterFinalPersist(bool inventoryReserved)
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+        _inventoryProvider
+            .Setup(p => p.ReserveAsync(7, It.IsAny<IEnumerable<ProductQuantity>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inventoryReserved);
+        using var collector = new MetricCollector<long>(_meterFactory, "RobotStore.Orders", "robotstore.orders.placed");
+        int? measurementsWhenUpdated = null;
+        _repository
+            .Setup(r => r.UpdateAsync(It.IsAny<DomainOrder>()))
+            .Callback(() => measurementsWhenUpdated = collector.GetMeasurementSnapshot().Count)
+            .Returns(Task.CompletedTask);
+
+        await _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]);
+
+        Assert.Equal(0, measurementsWhenUpdated);
+        var measurement = Assert.Single(collector.GetMeasurementSnapshot());
+        Assert.Equal(1, measurement.Value);
+        Assert.Equal(inventoryReserved, measurement.Tags["robotstore.inventory.reserved"]);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FinalPersistFails_DoesNotRecordOrderPlaced()
+    {
+        SetupProducts(new Models.Product { Id = 1, Name = "Robot", Price = 10m });
+        _repository
+            .Setup(r => r.AddAsync(It.IsAny<DomainOrder>()))
+            .ReturnsAsync(new DomainOrder(42, [new OrderItem(1, 2, 10m)]) { Id = 7 });
+        _repository
+            .Setup(r => r.UpdateAsync(It.IsAny<DomainOrder>()))
+            .ThrowsAsync(new InvalidOperationException("Database unavailable"));
+        using var collector = new MetricCollector<long>(_meterFactory, "RobotStore.Orders", "robotstore.orders.placed");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.ExecuteAsync(42, [new ProductQuantity(1, 2)]));
+
+        Assert.Empty(collector.GetMeasurementSnapshot());
     }
 
     private void VerifyInformationLogged(string message)

@@ -4,15 +4,16 @@ namespace RobotStore.Order.Api.Metrics;
 
 public class OrderMetrics
 {
-    private readonly Counter<long> _ordersProcessing;
+    private readonly Counter<long> _ordersPlaced;
 
     public OrderMetrics(IMeterFactory meterFactory)
     {
         var meter = meterFactory.Create("RobotStore.Orders");
 
-        _ordersProcessing = meter.CreateCounter<long>(
-            "robotstore.orders.processing");
+        _ordersPlaced = meter.CreateCounter<long>(
+            "robotstore.orders.placed");
     }
 
-    public void OrderProcessing() => _ordersProcessing.Add(1);
+    public void OrderPlaced(bool inventoryReserved) =>
+        _ordersPlaced.Add(1, new KeyValuePair<string, object?>("robotstore.inventory.reserved", inventoryReserved));
 }
