@@ -1,21 +1,34 @@
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.Metrics.Testing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 using Moq;
 
 using RobotStore.Api.Clients;
 using RobotStore.Api.Controllers;
+using RobotStore.Api.Metrics;
 
 namespace RobotStore.Api.Tests.Controllers;
 
-public class OrdersControllerTests
+public class OrdersControllerTests : IDisposable
 {
     private const string OrderJson = """{"customerId":1,"items":[{"productId":1,"quantity":2,"unitPrice":10}]}""";
 
     private readonly Mock<ILogger<OrdersController>> _logger = new();
+    private readonly ServiceProvider _metricsServices = new ServiceCollection().AddMetrics().BuildServiceProvider();
+    private readonly IMeterFactory _meterFactory;
+
+    public OrdersControllerTests()
+    {
+        _meterFactory = _metricsServices.GetRequiredService<IMeterFactory>();
+    }
+
+    public void Dispose() => _metricsServices.Dispose();
 
     private OrdersController CreateController(HttpMessageHandler handler, string body = OrderJson)
     {
@@ -24,7 +37,7 @@ public class OrdersControllerTests
         httpContext.Request.ContentType = "application/json";
         httpContext.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
 
-        return new OrdersController(client, _logger.Object)
+        return new OrdersController(client, _logger.Object, new OrderMetrics(_meterFactory))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -55,6 +68,30 @@ public class OrdersControllerTests
         Assert.Equal("http://order.test/api/orders", handler.Request.RequestUri!.ToString());
         Assert.Equal(orderJson, handler.RequestBody);
         VerifyLogged(LogLevel.Information);
+    }
+
+    [Fact]
+    public async Task Create_ValidRequest_RecordsOrderRequestedOnce()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.Created));
+        using var collector = new MetricCollector<long>(_meterFactory, "RobotStore.Orders", "robotstore.orders.requested");
+
+        await CreateController(handler).Create(CancellationToken.None);
+
+        var measurement = Assert.Single(collector.GetMeasurementSnapshot());
+        Assert.Equal(1, measurement.Value);
+    }
+
+    [Fact]
+    public async Task Create_OrderApiUnreachable_StillRecordsOrderRequested()
+    {
+        var handler = new StubHandler(_ => throw new HttpRequestException("connection refused"));
+        using var collector = new MetricCollector<long>(_meterFactory, "RobotStore.Orders", "robotstore.orders.requested");
+
+        await CreateController(handler).Create(CancellationToken.None);
+
+        var measurement = Assert.Single(collector.GetMeasurementSnapshot());
+        Assert.Equal(1, measurement.Value);
     }
 
     [Fact]

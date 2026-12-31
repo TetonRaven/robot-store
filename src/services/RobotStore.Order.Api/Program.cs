@@ -1,8 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using RobotStore.Order.Api.Data;
+using RobotStore.Order.Api.Metrics;
 using RobotStore.Order.Api.Providers;
 using RobotStore.Order.Api.Security;
 using RobotStore.Order.Api.Services;
@@ -21,26 +24,55 @@ var otel = builder.Configuration.GetSection("OpenTelemetry");
 // TODO: Added null check to make CI build migrations happy. Investigate IDesignTimeDbContextFactory as alternative.
 if (otel["ServiceName"] != null)
 {
+    ResourceBuilder CreateResourceBuilder() =>
+        ResourceBuilder.CreateDefault()
+            .AddService(otel["ServiceName"]!)
+            .AddAttributes(new Dictionary<string, object>
+            {
+                ["deployment.environment.name"] =
+                    builder.Environment.EnvironmentName
+            });
+
     builder.Logging.AddOpenTelemetry(options =>
     {
         options.IncludeFormattedMessage = true;
         options.IncludeScopes = true;
-
-        options.SetResourceBuilder(
-            ResourceBuilder.CreateDefault()
-                .AddService(otel["ServiceName"])
-                .AddAttributes(new Dictionary<string, object>
-                {
-                    ["deployment_environment_name"] = builder.Environment.EnvironmentName
-                }));
-
-        options.AddOtlpExporter(exporter =>
+        options.SetResourceBuilder(CreateResourceBuilder());
+        options.AddOtlpExporter("logs", exporter =>
         {
-            exporter.Endpoint = new Uri(otel["Endpoint"]!);
+            exporter.Endpoint = new Uri(otel["LogsEndpoint"]!);
             exporter.Headers = otel["Headers"];
             exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
         });
     });
+
+    builder.Services.AddOpenTelemetry()
+        .WithTracing(tracing => tracing
+            .SetResourceBuilder(CreateResourceBuilder())
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddSqlClientInstrumentation()
+            .AddOtlpExporter("traces", exporter =>
+            {
+                exporter.Endpoint = new Uri(otel["TracesEndpoint"]!);
+                exporter.Headers = otel["Headers"];
+                exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
+            })
+        )
+        .WithMetrics(metrics => metrics
+            .SetResourceBuilder(CreateResourceBuilder())
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddSqlClientInstrumentation()
+            .AddMeter("System.Runtime")
+            .AddMeter("RobotStore.Orders")
+            .AddOtlpExporter("metrics", exporter =>
+            {
+                exporter.Endpoint = new Uri(otel["MetricsEndpoint"]!);
+                exporter.Headers = otel["Headers"];
+                exporter.Protocol = otel.GetValue<OtlpExportProtocol>("Protocol");
+            })
+        );
 }
 
 // Add services to the container.
@@ -75,6 +107,7 @@ builder.Services.AddHttpClient<IProductProvider, ExternalProductProvider>(Config
     .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
 builder.Services.AddHttpClient<IInventoryProvider, ExternalInventoryProvider>(ConfigureRobotStoreApiClient)
     .AddServiceAuthentication(builder, "RobotStoreApi:Scope");
+builder.Services.AddSingleton<OrderMetrics>();
 
 builder.Services.AddHealthChecks();
 

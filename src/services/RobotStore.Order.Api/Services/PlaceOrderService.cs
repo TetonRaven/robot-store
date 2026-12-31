@@ -1,6 +1,7 @@
 using RobotStore.Order.Api.Domain;
 using RobotStore.Order.Api.Data;
 using RobotStore.Order.Api.Exceptions;
+using RobotStore.Order.Api.Metrics;
 using RobotStore.Order.Api.Providers;
 
 namespace RobotStore.Order.Api.Services;
@@ -12,19 +13,22 @@ public class PlaceOrderService : IPlaceOrderService
     private readonly IProductProvider _productProvider;
     private readonly IInventoryProvider _inventoryProvider;
     private readonly ILogger<PlaceOrderService> _logger;
+    private readonly OrderMetrics _orderMetrics;
 
     public PlaceOrderService(
         IOrderRepository repository,
         ICustomerProvider customerProvider,
         IProductProvider productProvider,
         IInventoryProvider inventoryProvider,
-        ILogger<PlaceOrderService> logger)
+        ILogger<PlaceOrderService> logger,
+        OrderMetrics orderMetrics)
     {
         _repository = repository;
         _customerProvider = customerProvider;
         _productProvider = productProvider;
         _inventoryProvider = inventoryProvider;
         _logger = logger;
+        _orderMetrics = orderMetrics;
     }    
 
     public async Task<Domain.Order> ExecuteAsync(int customerId, IEnumerable<ProductQuantity> products)
@@ -76,6 +80,8 @@ public class PlaceOrderService : IPlaceOrderService
         }
 
         await _repository.UpdateAsync(savedOrder);
+
+        _orderMetrics.OrderPlaced(inventoryReserved);
 
         return savedOrder;
     }
