@@ -114,3 +114,15 @@ To exercise real authentication locally, add the Development values to your untr
 ```
 
 Disabling authentication applies only to the environment named `Local`. Every other environment fails at startup if authentication isn't configured.
+
+### Anonymous rate limit
+
+Without tokens, the RobotStore API can't tell the Order API from any other anonymous caller, so the Order API's product lookups count against the anonymous limit. To turn the limit off on your workstation, for example for load testing, add this to the RobotStore API's untracked `appsettings.Local.json` and restart it:
+
+```json
+{
+  "RateLimiting": { "Anonymous": { "Enabled": false } }
+}
+```
+
+The limit is on by default. The RobotStore API fails at startup if it's turned off in any environment other than `Local`.
