@@ -24,7 +24,7 @@ As the application evolves, its APIs require explicit authentication and authori
 - A fallback authorization policy requires an authenticated caller holding the `Api.Access` app role on every endpoint; the same policy is used for default. Endpoints opt out explicitly with `[AllowAnonymous]`. Only `GET /api/products` does so.
 - Developers and service identities receive `Api.Access` through explicit Entra app role assignments. A single role per API covers both.
 - Outbound service clients (`OrderApiClient`, `ExternalCustomerProvider`, `ExternalProductProvider`) attach tokens acquired through the App Service's system-assigned managed identity (`Azure.Identity`). New service clients use the same `AddServiceAuthentication` registration.
-- The anonymous catalog uses ASP.NET Core's built-in rate limiter: a fixed window per client IP. Callers holding `Api.Access` are exempt so that service traffic isn't throttled.
+- The anonymous catalog uses ASP.NET Core's built-in rate limiter: a fixed window per client IP. Callers holding `Api.Access` are exempt so that service traffic isn't throttled. In `Local`, where service calls may carry no token, the limit can be turned off with `RateLimiting:Anonymous:Enabled=false`; it's on by default, and other environments fail startup if it's turned off.
 - Outside the `Local` environment, missing authentication or outbound scope configuration fails startup. In `Local`, if they're not configured, authentication is disabled with a startup warning, and outbound calls carry no token. This keeps local execution free of configuration and credentials.
 - The security setup is duplicated in each API rather than shared through a common library, preserving independent buildability.
 
