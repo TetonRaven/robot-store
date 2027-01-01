@@ -1,0 +1,48 @@
+load-tests % k6 run -e RATE=50 orders.ts
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: orders.ts
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 3000 max VUs, 2m30s max duration (incl. graceful stop):
+              * createOrders: 50.00 iterations/s for 2m0s (maxVUs: 30-3000, gracefulStop: 30s)
+
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 6001    50.001014/s
+    checks_succeeded...: 100.00% 6001 out of 6001
+    checks_failed......: 0.00%   0 out of 6001
+
+    ✓ status is as expected
+
+    HTTP
+    http_req_duration..............: avg=16.41ms min=9.87ms  med=15.7ms max=249.07ms p(90)=17.76ms p(95)=18.61ms
+      { expected_response:true }...: avg=16.41ms min=9.87ms  med=15.7ms max=249.07ms p(90)=17.76ms p(95)=18.61ms
+    http_req_failed................: 0.00%  0 out of 6001
+    http_reqs......................: 6001   50.001014/s
+
+    EXECUTION
+    iteration_duration.............: avg=16.72ms min=10.08ms med=16ms   max=249.49ms p(90)=18.09ms p(95)=18.94ms
+    iterations.....................: 6001   50.001014/s
+    vus............................: 1      min=0         max=5 
+    vus_max........................: 30     min=30        max=30
+
+    NETWORK
+    data_received..................: 3.2 MB 27 kB/s
+    data_sent......................: 1.5 MB 12 kB/s
+
+
+
+
+running (2m00.0s), 0000/0030 VUs, 6001 complete and 0 interrupted iterations
+createOrders ✓ [======================================] 0000/0030 VUs  2m0s  50.00 iters/s
+load-tests % 

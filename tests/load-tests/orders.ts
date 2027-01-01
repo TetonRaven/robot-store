@@ -3,7 +3,10 @@ import { check } from 'k6';
 
 // Override any setting with -e NAME=value, for example:
 //   k6 run -e ITEMS_MAX=3 -e INVALID_PRODUCT_RATE=0.1 tests/load-tests/orders.ts
+// Pass a token as a shell variable instead, which keeps it out of k6's arguments:
+//   AUTH_TOKEN="$(pbpaste)" k6 run tests/load-tests/orders.ts
 const baseUrl = __ENV.BASE_URL || 'http://localhost:5158';
+const headers = requestHeaders(__ENV.AUTH_TOKEN);
 
 // Inclusive ranges, set by <NAME>_MIN and <NAME>_MAX. The ID ranges should match
 // the customers and products that exist.
@@ -41,7 +44,7 @@ export default function () {
   const { order, expectedStatus } = randomOrder();
 
   const response = http.post(`${baseUrl}/api/orders`, JSON.stringify(order), {
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     // Deliberately invalid orders should not count toward http_req_failed.
     responseCallback: http.expectedStatuses(expectedStatus),
   });
@@ -79,6 +82,26 @@ function randomOrder() {
     },
     expectedStatus: invalidCustomer || invalidProduct ? 400 : 201,
   };
+}
+
+// The token is optional because authentication is off by default in Local.
+function requestHeaders(authToken: string | undefined): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+  if (authToken === undefined) {
+    return headers;
+  }
+
+  const token = authToken.trim().replace(/^Bearer\s+/i, '');
+
+  // Catches an empty or stale clipboard. The message must not echo the value.
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) {
+    console.log(token);
+    throw new Error('AUTH_TOKEN is set but is not a JWT. Copy the access token again.');
+  }
+
+  headers.Authorization = `Bearer ${token}`;
+  return headers;
 }
 
 interface Range {
